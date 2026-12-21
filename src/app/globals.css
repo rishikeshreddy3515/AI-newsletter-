@@ -1,43 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  --background: #F7F4ED;
-  --foreground: #20241F;
-  
-  --sage: #8FA28A;
-  --sage-soft: #C7D3C0;
-  --gold: #C8A96B;
-  
-  --text-secondary: #62685F;
-  --text-muted: #858A82;
-}
+  /* Obsidian & Champagne Gold Glow palette */
+  --background: #08090A;
+  --foreground: #F5F5F4;
+  --card: #111214;
+  --border-subtle: #232528;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Muted, sophisticated warm dark mode */
-    --background: #181A18;
-    --foreground: #F7F4ED;
-    
-    --sage: #8FA28A;
-    --sage-soft: #2B332A; /* Darkened soft sage for surfaces */
-    --gold: #C8A96B;
-    
-    --text-secondary: #9BA298;
-    --text-muted: #6B7268;
-  }
+  --sage: #E6BE78;
+  --sage-soft: #221D15;
+  --gold: #E6BE78;
+
+  --text-secondary: #9A9CA1;
+  --text-muted: #9A9CA1;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  
+  --color-card: var(--card);
+  --color-border-subtle: var(--border-subtle);
+
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);
   --color-gold: var(--gold);
-  
+
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
-  
+
   --font-sans: var(--font-space-grotesk);
   --font-mono: var(--font-doto);
 }

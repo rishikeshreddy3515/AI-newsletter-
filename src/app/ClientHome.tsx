@@ -13,8 +13,8 @@ import { Sparkles, Activity, FileText, Clock, TrendingUp, Trash2, ArrowRight, Bo
 import CartoonMascot from '@/components/CartoonMascot';
 import { cleanupDatabase, wipeSavedArticles } from './actions';
 
-const ART_PRESETS: ("ember" | "dusk" | "verdant" | "aurora" | "glacier")[] = [
-  "ember", "dusk", "verdant", "aurora", "glacier"
+const ART_PRESETS: ("champagne" | "dusk" | "aurora" | "glacier" | "ember")[] = [
+  "champagne", "dusk", "aurora", "glacier", "ember"
 ];
 
 export default function ClientHome({ articles }: { articles: any[] }) {
@@ -119,9 +119,9 @@ export default function ClientHome({ articles }: { articles: any[] }) {
             };
           })
         : [
-            { name: "Swipe left on stories", meta: "to save them here", art: "aurora" },
-            { name: "Weekend Rabbit Hole", meta: "Saved articles collection", art: "verdant" },
-            { name: "Autonomous Systems", meta: "AI Architecture · 5 min", art: "ember" },
+            { name: "Swipe left on stories", meta: "to save them here", art: "champagne" },
+            { name: "Weekend Rabbit Hole", meta: "Saved articles collection", art: "dusk" },
+            { name: "Autonomous Systems", meta: "AI Architecture · 5 min", art: "glacier" },
           ],
     [savedArticles]
   );
@@ -164,11 +164,11 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                 className="mb-24"
               >
                 <div className="flex items-center gap-4 mb-8">
-                  <div className="h-[1px] flex-1 bg-sage-soft/30"></div>
+                  <div className="h-[1px] flex-1 bg-border-subtle"></div>
                   <span className="text-xs font-mono font-bold tracking-widest uppercase text-sage flex items-center gap-2">
                     <Sparkles size={14} /> Lead Story of the Day
                   </span>
-                  <div className="h-[1px] flex-1 bg-sage-soft/30"></div>
+                  <div className="h-[1px] flex-1 bg-border-subtle"></div>
                 </div>
 
                 <div 
@@ -178,7 +178,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                   <Interactive3DCard
                     image={featured.image_url}
                     title={featured.analysis?.[0]?.short_headline || featured.title}
-                    description={featured.analysis?.[0]?.one_sentence_summary || featured.description}
+                    description={(featured.analysis?.[0]?.one_sentence_summary || featured.description || '').replace(/<[^>]+>/g, '')}
                     tags={[featured.category || 'AI', 'Front Page', 'Curated']}
                     actions={
                       <span className="inline-flex items-center gap-2 text-sm font-bold text-sage group-hover:translate-x-1 transition-transform">
@@ -219,7 +219,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                     <button
                       onClick={handleWipeSaved}
                       disabled={isWiping}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-sage-soft/10 hover:bg-sage-soft/20 text-text-secondary hover:text-red-500 border border-sage/20 rounded-full text-xs font-bold tracking-wider uppercase transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-[#191B1E] text-text-muted hover:text-red-400 border border-border-subtle rounded-full text-xs font-bold tracking-wider uppercase transition-all cursor-pointer"
                       title="Clear saved articles"
                     >
                       <Trash2 size={13} />
@@ -233,11 +233,11 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                 </p>
 
                 {/* THE GLASS FOLDER COMPONENT */}
-                <div className="relative p-4 rounded-3xl bg-sage-soft/10 dark:bg-black/20 border border-sage/20 backdrop-blur-md shadow-xl flex items-center justify-center min-h-[340px] w-full">
+                <div className="relative p-4 rounded-3xl bg-card border border-border-subtle shadow-xl flex items-center justify-center min-h-[340px] w-full">
                   <GlassFolder
                     label="Saved Stories"
                     tone="dark"
-                    art="ember"
+                    art="champagne"
                     width={330}
                     files={folderFiles}
                     action="more"
@@ -268,7 +268,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                 <GlowCard glowColor="sage" size="full">
                   <div className="flex flex-col h-full justify-center p-2">
                     <div className="flex items-center justify-between mb-6">
-                      <div className="w-12 h-12 rounded-2xl bg-sage/20 border border-sage/30 flex items-center justify-center text-sage">
+                      <div className="w-12 h-12 rounded-2xl bg-sage/10 border border-sage/25 flex items-center justify-center text-sage">
                         <Compass className="size-6" />
                       </div>
                       <CartoonMascot state="thinking" size={44} />
@@ -297,14 +297,14 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                       </div>
                     </div>
                     
-                    <div className="mt-8 pt-6 border-t border-sage/20 flex items-center justify-between">
+                    <div className="mt-8 pt-6 border-t border-border-subtle flex items-center justify-between">
                       <button
                         onClick={() => setIsReading(true)}
                         className="inline-flex items-center gap-2 text-sm font-bold text-sage hover:text-foreground transition-colors cursor-pointer"
                       >
                         Launch Interactive Feed <ArrowRight size={15} />
                       </button>
-                      <span className="font-mono text-[10px] text-gold uppercase tracking-widest bg-sage-soft/20 px-3 py-1 rounded-full border border-gold/20">
+                      <span className="font-mono text-[10px] text-sage uppercase tracking-widest bg-sage/10 px-3 py-1 rounded-full border border-sage/25">
                         Live Briefing
                       </span>
                     </div>
@@ -323,38 +323,38 @@ export default function ClientHome({ articles }: { articles: any[] }) {
               className="w-full"
             >
               <div className="flex items-center gap-4 mb-8">
-                <div className="h-[1px] flex-1 bg-sage-soft/30"></div>
+                <div className="h-[1px] flex-1 bg-border-subtle"></div>
                 <h2 className="text-xs font-mono tracking-widest uppercase text-text-muted font-bold">
                   Intelligence Metrics
                 </h2>
-                <div className="h-[1px] flex-1 bg-sage-soft/30"></div>
+                <div className="h-[1px] flex-1 bg-border-subtle"></div>
               </div>
 
-              <div className="backdrop-blur-md bg-sage-soft/10 border border-sage/20 rounded-[2rem] p-8 md:p-12 w-full shadow-sm">
+              <div className="bg-card border border-border-subtle rounded-[2rem] p-8 md:p-12 w-full shadow-sm">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-center">
                   
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
+                  <div className="p-6 rounded-2xl bg-background/80 border border-border-subtle shadow-sm">
                     <div className="flex justify-center mb-4 text-sage"><FileText size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">{localArticles.length}</div>
-                    <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Briefings Available</div>
+                    <div className="text-xs text-text-muted font-mono uppercase tracking-wider">Briefings Available</div>
                   </div>
 
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
+                  <div className="p-6 rounded-2xl bg-background/80 border border-border-subtle shadow-sm">
                     <div className="flex justify-center mb-4 text-sage"><Activity size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">{totalSources}</div>
-                    <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Sources Monitored</div>
+                    <div className="text-xs text-text-muted font-mono uppercase tracking-wider">Sources Monitored</div>
                   </div>
 
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
-                    <div className="flex justify-center mb-4 text-gold"><Clock size={28} /></div>
+                  <div className="p-6 rounded-2xl bg-background/80 border border-border-subtle shadow-sm">
+                    <div className="flex justify-center mb-4 text-sage"><Clock size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">{totalRead}</div>
-                    <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Completed Stories</div>
+                    <div className="text-xs text-text-muted font-mono uppercase tracking-wider">Completed Stories</div>
                   </div>
 
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
+                  <div className="p-6 rounded-2xl bg-background/80 border border-border-subtle shadow-sm">
                     <div className="flex justify-center mb-4 text-sage"><TrendingUp size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">98%</div>
-                    <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Signal to Noise</div>
+                    <div className="text-xs text-text-muted font-mono uppercase tracking-wider">Signal to Noise</div>
                   </div>
 
                 </div>

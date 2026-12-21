@@ -27,10 +27,10 @@ export default function BottomNav() {
         
         <Link 
           href="/read" 
-          className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${isRead ? 'text-green-600 dark:text-green-400' : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+          className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${isRead ? 'text-sage' : 'text-text-muted hover:text-foreground'}`}
           aria-label="Read"
         >
-          <div className={`p-1 rounded-xl transition-all ${isRead ? 'bg-green-100 dark:bg-green-900/30' : ''}`}>
+          <div className={`p-1 rounded-xl transition-all ${isRead ? 'bg-sage/15' : ''}`}>
             <Book size={24} strokeWidth={isRead ? 2.5 : 2} />
           </div>
           <span className="text-[10px] font-bold">Read</span>

@@ -45,7 +45,7 @@ export default function GlassNavbar({
 
   return (
     <div className="relative w-full flex items-center justify-center p-4 md:p-8 overflow-hidden z-50">
-      <nav className="relative w-full max-w-6xl h-14 md:h-16 bg-gradient-to-b from-sage-soft/40 to-sage-soft/10 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-full flex items-center justify-between px-4 md:px-8 shadow-[0_8px_32px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.6)] z-10">
+      <nav className="relative w-full max-w-6xl h-14 md:h-16 bg-card/85 backdrop-blur-xl border border-border-subtle rounded-full flex items-center justify-between px-4 md:px-8 shadow-[0_8px_32px_rgba(0,0,0,0.45)] z-10">
         
         <div className="flex items-center gap-3 text-foreground font-semibold text-base md:text-lg">
           {showLogo && (
@@ -68,10 +68,10 @@ export default function GlassNavbar({
                 key={index}
                 href={href}
                 prefetch={true}
-                className={`text-foreground font-medium text-xs md:text-sm px-3 py-1.5 md:px-5 md:py-2 rounded-full transition-colors duration-200 relative overflow-hidden hover:-translate-y-0.5 ${
+                className={`font-medium text-xs md:text-sm px-3 py-1.5 md:px-5 md:py-2 rounded-full transition-colors duration-200 relative overflow-hidden hover:-translate-y-0.5 ${
                   isActive 
-                    ? 'bg-white/40 dark:bg-white/10 text-sage dark:text-sage font-bold shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_2px_8px_rgba(0,0,0,0.05)] border border-white/20' 
-                    : 'hover:bg-white/20 dark:hover:bg-white/5 text-text-secondary dark:text-text-muted hover:text-foreground border border-transparent'
+                    ? 'bg-[#191B1E] text-sage font-bold shadow-[0_0_20px_-6px_rgba(230,190,120,0.35)] border border-border-subtle' 
+                    : 'hover:bg-white/5 text-text-muted hover:text-foreground border border-transparent'
                 }`}
               >
                 {item}

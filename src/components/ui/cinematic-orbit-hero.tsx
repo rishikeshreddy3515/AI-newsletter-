@@ -177,7 +177,7 @@ function Card({ card, progress, pointer, isMobile, onSelect }: any) {
         
         {/* Clean, un-cluttered tag */}
         <div className="absolute top-2.5 left-2.5 z-10">
-          <span className="px-2 py-0.5 rounded-full bg-black/75 text-white text-[9px] font-mono font-bold tracking-wider uppercase border border-white/15">
+          <span className="px-2 py-0.5 rounded-full bg-card/85 text-foreground text-[9px] font-mono font-bold tracking-wider uppercase border border-border-subtle">
             {item.category || "AI"}
           </span>
         </div>
@@ -244,9 +244,9 @@ export default function CinematicOrbitHero({
         {/* Ambient atmospheric aura (radial gradient avoids heavy GPU blur filter) */}
         <div
           aria-hidden="true"
-          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[75vw] md:w-[50vw] h-[40vw] rounded-full pointer-events-none opacity-70"
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[85vw] md:w-[58vw] h-[55vw] md:h-[42vw] rounded-full pointer-events-none opacity-90"
           style={{
-            background: "radial-gradient(circle, rgba(143,162,138,0.22) 0%, rgba(143,162,138,0) 70%)",
+            background: "radial-gradient(closest-side, rgba(230,190,120,0.18) 0%, rgba(230,190,120,0.06) 50%, transparent 100%)",
           }}
         />
 
@@ -254,7 +254,7 @@ export default function CinematicOrbitHero({
         <div className="relative z-30 flex flex-col items-center text-center px-4 max-w-4xl mx-auto pointer-events-auto">
           
           {/* Top pill with cute animated mascot */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-sage-soft/30 dark:bg-white/10 backdrop-blur-xl border border-sage/30 text-foreground text-xs font-mono font-bold tracking-widest uppercase mb-5 shadow-sm">
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-card/90 backdrop-blur-xl border border-border-subtle text-foreground text-xs font-mono font-bold tracking-widest uppercase mb-5 shadow-sm">
             <CartoonMascot state="reading" size={26} className="shrink-0 -my-1" />
             <span className="text-sage font-extrabold flex items-center gap-1.5">
               <Sparkles size={12} /> Today's Intelligence Brief
@@ -264,11 +264,13 @@ export default function CinematicOrbitHero({
           {/* Crisp, Bold Title */}
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.08] text-foreground">
             Daily Intelligence.<br />
-            <span className="text-sage">Curated by AI.</span>
+            <span className="text-sage drop-shadow-[0_0_28px_rgba(230,190,120,0.28)]">
+              Curated by AI.
+            </span>
           </h1>
 
           {/* Clean Subtitle */}
-          <p className="mt-4 max-w-[56ch] text-sm md:text-base font-medium text-text-secondary leading-relaxed">
+          <p className="mt-4 max-w-[56ch] text-sm md:text-base font-medium text-text-muted leading-relaxed">
             The decisive breakthroughs, research papers, and industrial shifts in artificial intelligence—synthesized without noise.
           </p>
 
@@ -277,9 +279,9 @@ export default function CinematicOrbitHero({
             <div className="mt-6 flex items-center justify-center gap-4">
               <button
                 onClick={onStartReading}
-                className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-foreground text-background font-bold text-xs uppercase tracking-widest shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-foreground text-background font-bold text-xs uppercase tracking-widest shadow-xl hover:shadow-[0_0_30px_-4px_rgba(230,190,120,0.45)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
               >
-                <BookOpen size={16} className="text-sage" />
+                <BookOpen size={16} className="text-background" />
                 <span>Start Reading (3 min)</span>
                 <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
               </button>

@@ -38,8 +38,8 @@ export default async function ReadLaterPage() {
     console.warn("Could not query saved articles:", err);
   }
 
-  const artPresets: ("ember" | "dusk" | "verdant" | "aurora" | "glacier")[] = [
-    "ember", "dusk", "verdant", "aurora", "glacier"
+  const artPresets: ("champagne" | "dusk" | "glacier" | "aurora" | "ember")[] = [
+    "champagne", "dusk", "glacier", "aurora", "ember"
   ];
 
   const folderFiles: FolderFile[] = articles.map((article, i) => {
@@ -62,8 +62,8 @@ export default async function ReadLaterPage() {
             art="glacier"
             width={320}
             files={[
-              { name: "No saved articles yet", meta: "Swipe left in the feed", art: "aurora" },
-              { name: "Weekend Rabbit Hole", meta: "Articles you bookmark", art: "verdant" }
+              { name: "No saved articles yet", meta: "Swipe left in the feed", art: "champagne" },
+              { name: "Weekend Rabbit Hole", meta: "Articles you bookmark", art: "dusk" }
             ]}
           />
         </div>
@@ -84,7 +84,7 @@ export default async function ReadLaterPage() {
   return (
     <main className="min-h-screen bg-background p-6 md:p-12 lg:p-24 pb-32 text-foreground">
       <div className="max-w-5xl mx-auto mt-6">
-        <header className="mb-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-8 pb-8 border-b border-sage/20">
+        <header className="mb-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-8 pb-8 border-b border-border-subtle">
           <div>
             <Link href="/" className="inline-flex items-center gap-2 text-xs font-mono tracking-widest text-text-muted hover:text-sage transition-colors mb-6 uppercase">
               <ArrowLeft size={14} /> Back to Dashboard
@@ -104,7 +104,7 @@ export default async function ReadLaterPage() {
             <GlassFolder
               label="Saved Archive"
               tone="dark"
-              art="ember"
+              art="champagne"
               width={260}
               files={folderFiles.slice(0, 4)}
             />
@@ -115,9 +115,9 @@ export default async function ReadLaterPage() {
           {articles.map((article: any) => {
             const analysis = Array.isArray(article.analysis) ? article.analysis[0] : article.analysis;
             return (
-              <div key={article.id} className="bg-sage-soft/10 rounded-[2rem] p-8 shadow-sm border border-sage/20 hover:shadow-lg hover:border-sage/40 transition-all flex flex-col group">
+              <div key={article.id} className="bg-card rounded-[2rem] p-8 shadow-sm border border-border-subtle hover:shadow-[0_0_32px_-12px_rgba(230,190,120,0.22)] hover:border-sage/40 transition-all flex flex-col group">
                 <div className="flex items-center justify-between mb-6">
-                  <span className="px-3 py-1 bg-sage-soft/40 text-sage text-[10px] font-black uppercase tracking-widest rounded-full">
+                  <span className="px-3 py-1 bg-sage/10 text-sage border border-sage/20 text-[10px] font-black uppercase tracking-widest rounded-full">
                     {article.category}
                   </span>
                   <span suppressHydrationWarning className="text-xs font-mono font-semibold text-text-muted">
@@ -130,7 +130,7 @@ export default async function ReadLaterPage() {
                 <p className="text-text-secondary text-sm mb-8 leading-relaxed font-medium flex-1">
                   {analysis?.detailed_summary || article.description}
                 </p>
-                <div className="flex items-center justify-between pt-6 border-t border-sage/20 mt-auto">
+                <div className="flex items-center justify-between pt-6 border-t border-border-subtle mt-auto">
                   <span className="text-xs font-mono font-bold text-gold uppercase tracking-widest">{article.source?.name}</span>
                   <div className="flex items-center gap-4">
                     <a 

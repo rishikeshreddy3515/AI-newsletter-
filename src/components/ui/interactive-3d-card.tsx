@@ -56,8 +56,8 @@ export default function Interactive3DCard({
     <div
       ref={cardRef}
       className={cn(
-        "relative rounded-3xl shadow-lg border border-sage/20 bg-background overflow-hidden mx-auto transition-shadow duration-500",
-        isHovered ? "shadow-2xl shadow-sage/10" : "",
+        "relative rounded-3xl shadow-lg border border-border-subtle bg-card overflow-hidden mx-auto transition-shadow duration-500",
+        isHovered ? "shadow-2xl shadow-sage/15 border-sage/40" : "",
         className
       )}
       style={{
@@ -70,7 +70,7 @@ export default function Interactive3DCard({
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
-      <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-sage-soft/30 to-background/10 pointer-events-none z-0"></div>
+      <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-sage/5 to-transparent pointer-events-none z-0"></div>
 
       <div
         className="relative z-10 h-full flex flex-col"
@@ -80,21 +80,22 @@ export default function Interactive3DCard({
         }}
       >
         {image && (
-          <div className="h-[55%] relative overflow-hidden bg-sage-soft/20">
+          <div className="h-[55%] relative overflow-hidden bg-background">
             <img
               src={image}
               alt={title || 'Featured Article'}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent"></div>
           </div>
         )}
         
         {/* If no image, create a visual placeholder using palette */}
         {!image && (
-          <div className="h-[55%] relative overflow-hidden bg-sage-soft/20 flex flex-col items-center justify-center p-6 text-center">
-             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent"></div>
-             <span className="relative z-10 font-mono text-gold text-lg tracking-widest uppercase">Editorial Focus</span>
+          <div className="h-[55%] relative overflow-hidden bg-[#15171A] flex flex-col items-center justify-center p-6 text-center">
+             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(230,190,120,0.12),transparent_65%)]"></div>
+             <div className="absolute inset-0 bg-gradient-to-t from-card via-card/25 to-transparent"></div>
+             <span className="relative z-10 font-mono text-sage text-lg tracking-widest uppercase">Editorial Focus</span>
           </div>
         )}
 
@@ -117,7 +118,7 @@ export default function Interactive3DCard({
                 {tags.map((tag: string) => (
                   <span
                     key={tag}
-                    className="font-mono text-[10px] md:text-xs font-bold bg-sage-soft/40 text-sage px-3 py-1.5 rounded-full uppercase tracking-wider"
+                    className="font-mono text-[10px] md:text-xs font-bold bg-sage/10 text-sage border border-sage/20 px-3 py-1.5 rounded-full uppercase tracking-wider"
                   >
                     {tag}
                   </span>

@@ -73,13 +73,13 @@ export default function Feed({
         >
           <div
             className="w-[80vw] h-[80vw] max-w-3xl max-h-3xl rounded-full opacity-35"
-            style={{ background: 'radial-gradient(circle, rgba(143,162,138,0.35) 0%, rgba(143,162,138,0) 70%)' }}
+            style={{ background: 'radial-gradient(closest-side, rgba(230,190,120,0.18) 0%, rgba(230,190,120,0.05) 55%, transparent 100%)' }}
           />
         </div>
 
         <button 
           onClick={handleClose}
-          className="absolute top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-sage-soft/30 backdrop-blur-xl border border-sage/20 rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground cursor-pointer"
+          className="absolute top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-card border border-border-subtle rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground cursor-pointer"
         >
           <ArrowLeft size={16} /> Dashboard
         </button>
@@ -88,7 +88,7 @@ export default function Feed({
           initial={{ opacity: 0, y: 12, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
-          className="relative z-10 flex flex-col items-center text-center p-12 backdrop-blur-xl bg-white/5 dark:bg-black/20 border border-sage/20 rounded-[3rem] shadow-2xl max-w-xl mx-4"
+          className="relative z-10 flex flex-col items-center text-center p-12 bg-card border border-border-subtle rounded-[3rem] shadow-2xl max-w-xl mx-4"
         >
           <div className="mb-6 flex items-center justify-center">
             <CartoonMascot state="reading" size={88} />
@@ -101,10 +101,10 @@ export default function Feed({
           
           <button 
             onClick={() => setArticles(initialArticles)}
-            className="group relative flex h-16 w-full max-w-[280px] items-center justify-center overflow-hidden rounded-full border border-sage/30 bg-gradient-to-r from-sage to-sage-soft px-10 shadow-[0_0_40px_-10px_rgba(143,162,138,0.6)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_0_80px_-15px_rgba(143,162,138,0.8)] active:scale-95 cursor-pointer"
+            className="group relative flex h-16 w-full max-w-[280px] items-center justify-center overflow-hidden rounded-full border border-sage/40 bg-sage px-10 shadow-[0_0_40px_-10px_rgba(230,190,120,0.55)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_0_80px_-15px_rgba(230,190,120,0.75)] active:scale-95 cursor-pointer"
           >
             <div className="absolute inset-0 w-full h-full bg-white/20 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-500 ease-out"></div>
-            <span className="relative z-10 flex items-center gap-3 text-lg font-extrabold tracking-widest uppercase text-white drop-shadow-md">
+            <span className="relative z-10 flex items-center gap-3 text-lg font-extrabold tracking-widest uppercase text-background">
               <RefreshCw size={22} className="group-hover:rotate-180 transition-transform duration-700 ease-in-out" />
               Read Again
             </span>
@@ -126,7 +126,7 @@ export default function Feed({
     <div className="flex flex-col lg:flex-row items-center justify-center w-full h-[100dvh] max-w-7xl mx-auto px-6 lg:px-12 py-6 pt-20 lg:py-24 relative bg-background gap-4 lg:gap-24 overflow-hidden">
       <button 
         onClick={handleClose}
-        className="fixed top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-sage-soft/30 backdrop-blur-xl border border-sage/20 rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground cursor-pointer"
+        className="fixed top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-card border border-border-subtle rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground cursor-pointer"
       >
         <ArrowLeft size={16} /> Dashboard
       </button>

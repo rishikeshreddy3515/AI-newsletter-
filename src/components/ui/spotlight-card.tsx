@@ -14,9 +14,9 @@ interface GlowCardProps {
 }
 
 const glowColorMap = {
-  sage: '143, 162, 138',
-  gold: '200, 169, 107',
-  'soft-sage': '199, 211, 192',
+  sage: '230, 190, 120',
+  gold: '230, 190, 120',
+  'soft-sage': '230, 190, 120',
 };
 
 const sizeMap = {
@@ -83,7 +83,7 @@ const GlowCard: React.FC<GlowCardProps> = ({
       style={inlineStyles}
       className={cn(
         customSize ? '' : sizeMap[size],
-        'rounded-[24px] relative grid p-8 gap-4 overflow-hidden shadow-sm border border-sage/25 bg-white/50 dark:bg-black/20 backdrop-blur-md transition-colors',
+        'rounded-[24px] relative grid p-8 gap-4 overflow-hidden shadow-sm border border-border-subtle bg-card backdrop-blur-md transition-colors',
         className
       )}
     >

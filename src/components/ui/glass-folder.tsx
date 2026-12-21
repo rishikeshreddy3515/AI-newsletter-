@@ -3,7 +3,7 @@
 import * as React from "react";
 import "./glass-folder.css";
 
-export type ArtPreset = "aurora" | "ember" | "dusk" | "glacier" | "verdant";
+export type ArtPreset = "aurora" | "ember" | "dusk" | "glacier" | "verdant" | "coastal" | "emerald" | "champagne";
 
 export type ArtRecipe = {
   style: "marble" | "streak";
@@ -100,6 +100,33 @@ export const ART_PRESETS: Record<ArtPreset, ArtRecipe> = {
     angle: 2.1,
     gloss: 0.5,
     veins: 0.5,
+  },
+  coastal: {
+    style: "marble",
+    colors: ["#13262e", "#2d6073", "#82C8E5", "#89CFF0", "#93C572", "#F5F5DC"],
+    scale: 0.68,
+    warp: 2.8,
+    angle: -0.45,
+    gloss: 0.48,
+    veins: 0.35,
+  },
+  emerald: {
+    style: "marble",
+    colors: ["#08090A", "#111214", "#152520", "#1F3B31", "#34D399", "#6EE7B7"],
+    scale: 0.66,
+    warp: 2.9,
+    angle: -0.5,
+    gloss: 0.45,
+    veins: 0.4,
+  },
+  champagne: {
+    style: "marble",
+    colors: ["#08090A", "#111214", "#1F1B14", "#3B3120", "#C89B54", "#E6BE78"],
+    scale: 0.66,
+    warp: 2.9,
+    angle: -0.5,
+    gloss: 0.45,
+    veins: 0.4,
   },
 };
 
@@ -314,7 +341,8 @@ export function fanSlot(index: number, count: number): number {
   return count <= 1 ? 0 : (index / (count - 1)) * 2 - 1;
 }
 
-const recipeOf = (art: ArtPreset | ArtRecipe): ArtRecipe => (typeof art === "string" ? ART_PRESETS[art] : art);
+const recipeOf = (art: ArtPreset | ArtRecipe): ArtRecipe =>
+  typeof art === "string" ? (ART_PRESETS[art] ?? ART_PRESETS.champagne) : art;
 
 type Painted = HTMLCanvasElement;
 const paintedCache = new Map<string, Painted>();
@@ -461,7 +489,7 @@ const MAX_VISIBLE = 4;
 const SAMPLE_FILES: FolderFile[] = [
   { name: "Reasoning Models", meta: "Article · 4 min", art: "ember" },
   { name: "Quantum Computing", meta: "Paper · 8 min", art: "dusk" },
-  { name: "Agent Swarms", meta: "Brief · 3 min", art: "verdant" },
+  { name: "Agent Swarms", meta: "Brief · 3 min", art: "champagne" },
 ];
 
 export default function GlassFolder({

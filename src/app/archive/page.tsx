@@ -33,13 +33,13 @@ export default async function ArchivePage() {
           <Link 
             key={nl.id} 
             href={`/archive/${nl.id}`}
-            className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md transition flex items-center justify-between"
+            className="bg-card rounded-2xl p-6 shadow-sm border border-border-subtle hover:border-sage/40 transition flex items-center justify-between"
           >
             <div>
               <h2 suppressHydrationWarning className="text-xl font-bold mb-1">
                 {new Date(nl.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
               </h2>
-              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${nl.is_sent ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${nl.is_sent ? 'bg-sage/15 text-sage border border-sage/25' : 'bg-card text-text-muted border border-border-subtle'}`}>
                 {nl.is_sent ? 'Sent via Email' : 'Draft'}
               </span>
             </div>

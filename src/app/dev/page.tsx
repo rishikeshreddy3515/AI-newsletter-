@@ -45,7 +45,7 @@ export default function DevPage() {
           type="password" 
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
-          className="w-full px-4 py-3 rounded-xl border-2 border-sage/20 bg-background text-foreground font-mono focus:outline-none focus:border-sage/50 transition-colors"
+          className="w-full px-4 py-3 rounded-xl border border-border-subtle bg-card text-foreground font-mono focus:outline-none focus:border-sage transition-colors"
           placeholder="Paste your production CRON_SECRET here..."
         />
       </div>
@@ -54,7 +54,7 @@ export default function DevPage() {
         <button
           onClick={() => trigger('ingest')}
           disabled={loading !== null}
-          className="flex flex-col items-center justify-center gap-3 bg-sage-soft/10 p-6 rounded-2xl border border-sage/20 shadow-sm hover:shadow-md hover:border-sage/40 transition disabled:opacity-50 text-foreground"
+          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(230,190,120,0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
         >
           {loading === 'ingest' ? <Loader2 className="animate-spin text-sage" size={32} /> : <Rss className="text-sage" size={32} />}
           <span className="font-bold">1. Run Ingestion</span>
@@ -63,7 +63,7 @@ export default function DevPage() {
         <button
           onClick={() => trigger('analyze')}
           disabled={loading !== null}
-          className="flex flex-col items-center justify-center gap-3 bg-sage-soft/10 p-6 rounded-2xl border border-sage/20 shadow-sm hover:shadow-md hover:border-sage/40 transition disabled:opacity-50 text-foreground"
+          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(230,190,120,0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
         >
           {loading === 'analyze' ? <Loader2 className="animate-spin text-sage" size={32} /> : <Bot className="text-gold" size={32} />}
           <span className="font-bold">2. Run AI Analysis</span>
@@ -72,7 +72,7 @@ export default function DevPage() {
         <button
           onClick={() => trigger('newsletter')}
           disabled={loading !== null}
-          className="flex flex-col items-center justify-center gap-3 bg-sage-soft/10 p-6 rounded-2xl border border-sage/20 shadow-sm hover:shadow-md hover:border-sage/40 transition disabled:opacity-50 text-foreground"
+          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(230,190,120,0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
         >
           {loading === 'newsletter' ? <Loader2 className="animate-spin text-sage" size={32} /> : <Mail className="text-sage" size={32} />}
           <span className="font-bold">3. Generate & Email</span>
@@ -80,7 +80,7 @@ export default function DevPage() {
       </div>
 
       {result && (
-        <div className="bg-sage-soft/20 text-foreground p-6 rounded-2xl overflow-auto border border-sage/30 shadow-inner">
+        <div className="bg-card text-foreground p-6 rounded-2xl overflow-auto border border-border-subtle shadow-inner">
           <h3 className="font-bold mb-4 flex items-center gap-2">
             <Play size={16} className="text-sage" /> Result: /{result.endpoint}
             {result.status ? <span className="text-xs font-mono opacity-70">(HTTP {result.status})</span> : null}
