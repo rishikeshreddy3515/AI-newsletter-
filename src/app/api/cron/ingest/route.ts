@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import Parser from 'rss-parser';
 import { supabaseAdmin } from '@/lib/supabase';
+import { isCronAuthorized } from '@/lib/cron-auth';
+
+export const dynamic = 'force-dynamic';
 
 const parser = new Parser({
   customFields: {
@@ -10,10 +13,9 @@ const parser = new Parser({
 
 export const maxDuration = 300; // Allow Vercel up to 5 minutes
 
-export async function POST(request: Request) {
+async function runIngest(request: Request) {
   try {
-    const authHeader = request.headers.get('authorization');
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET?.trim()}`) {
+    if (!isCronAuthorized(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -101,4 +103,12 @@ export async function POST(request: Request) {
     console.error('Ingestion pipeline failed:', error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
+}
+
+export async function POST(request: Request) {
+  return runIngest(request);
+}
+
+export async function GET(request: Request) {
+  return runIngest(request);
 }

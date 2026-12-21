@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { resend } from '@/lib/resend';
+import { isCronAuthorized } from '@/lib/cron-auth';
+
+export const dynamic = 'force-dynamic';
 
 export const maxDuration = 300;
 
-export async function POST(request: Request) {
+async function runNewsletter(request: Request) {
   try {
-    const authHeader = request.headers.get('authorization');
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET?.trim()}`) {
+    if (!isCronAuthorized(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -148,4 +150,12 @@ export async function POST(request: Request) {
     console.error('Newsletter pipeline failed:', error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
+}
+
+export async function POST(request: Request) {
+  return runNewsletter(request);
+}
+
+export async function GET(request: Request) {
+  return runNewsletter(request);
 }

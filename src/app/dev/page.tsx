@@ -18,7 +18,13 @@ export default function DevPage() {
           'Authorization': `Bearer ${secret}`
         }
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: unknown = text;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        // Keep raw text response when endpoint returns non-JSON
+      }
       setResult({ endpoint, status: res.status, data });
     } catch (err: any) {
       setResult({ endpoint, error: err.message });
@@ -77,6 +83,7 @@ export default function DevPage() {
         <div className="bg-sage-soft/20 text-foreground p-6 rounded-2xl overflow-auto border border-sage/30 shadow-inner">
           <h3 className="font-bold mb-4 flex items-center gap-2">
             <Play size={16} className="text-sage" /> Result: /{result.endpoint}
+            {result.status ? <span className="text-xs font-mono opacity-70">(HTTP {result.status})</span> : null}
           </h3>
           <pre className="text-sm font-mono text-text-secondary whitespace-pre-wrap">
             {JSON.stringify(result.data || result.error, null, 2)}
