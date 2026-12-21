@@ -2,7 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import ClientHome from './ClientHome';
 import { CURATED_FALLBACK_ARTICLES } from '@/lib/constants';
 
-// Opt out of caching so we always get fresh unread articles
+// Opt out of caching so server renders fresh feed when invalidated or stale
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
@@ -13,14 +13,30 @@ export default async function Home() {
     const { data: articles, error } = await supabaseAdmin
       .from('articles')
       .select(`
-        *,
+        id,
+        title,
+        url,
+        publication_date,
+        category,
+        image_url,
+        description,
         source:sources(name),
-        analysis:article_analysis(*),
+        analysis:article_analysis!inner(
+          short_headline,
+          one_sentence_summary,
+          detailed_summary,
+          why_it_matters,
+          editorial_comment,
+          importance_score,
+          novelty_score,
+          is_worth_including
+        ),
         status:user_article_status(status, is_read, is_saved)
       `)
       .gte('publication_date', sevenDaysAgo)
-      .not('analysis', 'is', null)
-      .order('publication_date', { ascending: false });
+      .order('publication_date', { ascending: false })
+      .retry(false)
+      .abortSignal(AbortSignal.timeout(2500));
 
     if (!error && articles && articles.length > 0) {
       todayFeed = articles

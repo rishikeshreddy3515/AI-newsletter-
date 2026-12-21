@@ -170,13 +170,14 @@ function Card({ card, progress, pointer, isMobile, onSelect }: any) {
           src={item.src}
           alt={item.alt}
           draggable={false}
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
         
         {/* Clean, un-cluttered tag */}
         <div className="absolute top-2.5 left-2.5 z-10">
-          <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[9px] font-mono font-bold tracking-wider uppercase border border-white/10">
+          <span className="px-2 py-0.5 rounded-full bg-black/75 text-white text-[9px] font-mono font-bold tracking-wider uppercase border border-white/15">
             {item.category || "AI"}
           </span>
         </div>
@@ -240,8 +241,14 @@ export default function CinematicOrbitHero({
     <section ref={wrapRef} className="relative w-full h-[175vh] bg-background text-foreground transition-colors duration-500">
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col items-center justify-start pt-14 md:pt-18">
         
-        {/* Ambient atmospheric aura */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70vw] md:w-[45vw] h-[35vw] rounded-full bg-sage/20 blur-[110px] pointer-events-none mix-blend-multiply dark:mix-blend-screen" />
+        {/* Ambient atmospheric aura (radial gradient avoids heavy GPU blur filter) */}
+        <div
+          aria-hidden="true"
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[75vw] md:w-[50vw] h-[40vw] rounded-full pointer-events-none opacity-70"
+          style={{
+            background: "radial-gradient(circle, rgba(143,162,138,0.22) 0%, rgba(143,162,138,0) 70%)",
+          }}
+        />
 
         {/* Clean, Spacious Editorial Headlines */}
         <div className="relative z-30 flex flex-col items-center text-center px-4 max-w-4xl mx-auto pointer-events-auto">

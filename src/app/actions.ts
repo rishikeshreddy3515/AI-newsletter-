@@ -6,6 +6,12 @@ import { revalidatePath } from 'next/cache';
 export async function removeSavedArticle(articleId: string) {
   await updateArticleStatus(articleId, { is_saved: false });
   revalidatePath('/read-later');
+  revalidatePath('/');
+}
+
+export async function revalidateReadingRoutes() {
+  revalidatePath('/read-later');
+  revalidatePath('/');
 }
 
 export async function updateArticleStatus(
@@ -13,11 +19,12 @@ export async function updateArticleStatus(
   updates: { is_read?: boolean; is_saved?: boolean }
 ) {
   try {
-    // First, try to get existing status
     const { data: existing } = await supabaseAdmin
       .from('user_article_status')
-      .select('*')
+      .select('is_read, is_saved')
       .eq('article_id', articleId)
+      .retry(false)
+      .abortSignal(AbortSignal.timeout(3000))
       .maybeSingle();
 
     const newStatus = {
@@ -29,7 +36,8 @@ export async function updateArticleStatus(
 
     const { error } = await supabaseAdmin
       .from('user_article_status')
-      .upsert(newStatus, { onConflict: 'article_id' });
+      .upsert(newStatus, { onConflict: 'article_id' })
+      .abortSignal(AbortSignal.timeout(3000));
       
     if (error) {
       console.warn('Supabase update status notice:', error.message);
@@ -43,48 +51,61 @@ export async function updateArticleStatus(
 }
 
 export async function wipeSavedArticles() {
-  const { error } = await supabaseAdmin
-    .from('user_article_status')
-    .delete()
-    .eq('is_saved', true);
+  try {
+    const { error } = await supabaseAdmin
+      .from('user_article_status')
+      .delete()
+      .eq('is_saved', true)
+      .abortSignal(AbortSignal.timeout(3000));
 
-  if (error) {
-    console.error('Error wiping saved articles:', error);
-    return { success: false, error: error.message };
+    if (error) {
+      console.error('Error wiping saved articles:', error);
+      return { success: false, error: error.message };
+    }
+    revalidatePath('/read-later');
+    revalidatePath('/');
+    return { success: true };
+  } catch (err: any) {
+    console.warn('Supabase unreachable during wipeSavedArticles:', err?.message);
+    return { success: false, error: err?.message };
   }
-  return { success: true };
 }
 
 export async function cleanupDatabase() {
-  const now = new Date();
-  
-  // 1 Day Ago
-  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  
-  // Last Sunday Midnight
-  const lastSunday = new Date(now);
-  lastSunday.setDate(lastSunday.getDate() - lastSunday.getDay());
-  lastSunday.setHours(0, 0, 0, 0);
-  const lastSundayStr = lastSunday.toISOString();
+  try {
+    const now = new Date();
+    
+    // 1 Day Ago
+    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+    
+    // Last Sunday Midnight
+    const lastSunday = new Date(now);
+    lastSunday.setDate(lastSunday.getDate() - lastSunday.getDay());
+    lastSunday.setHours(0, 0, 0, 0);
+    const lastSundayStr = lastSunday.toISOString();
 
-  // Due to Supabase RPC limitations, we'll do two separate delete calls
-  // 1. Delete read articles older than 1 day
-  const { error: readError } = await supabaseAdmin
-    .from('user_article_status')
-    .delete()
-    .eq('is_read', true)
-    .lt('updated_at', oneDayAgo);
+    const [{ error: readError }, { error: savedError }] = await Promise.all([
+      supabaseAdmin
+        .from('user_article_status')
+        .delete()
+        .eq('is_read', true)
+        .lt('updated_at', oneDayAgo)
+        .abortSignal(AbortSignal.timeout(3000)),
+      supabaseAdmin
+        .from('user_article_status')
+        .delete()
+        .eq('is_saved', true)
+        .lt('updated_at', lastSundayStr)
+        .abortSignal(AbortSignal.timeout(3000)),
+    ]);
 
-  // 2. Delete saved articles older than last Sunday
-  const { error: savedError } = await supabaseAdmin
-    .from('user_article_status')
-    .delete()
-    .eq('is_saved', true)
-    .lt('updated_at', lastSundayStr);
-
-  if (readError || savedError) {
-    console.error('Error during database cleanup:', readError || savedError);
-    return { success: false, error: (readError || savedError)?.message };
+    if (readError || savedError) {
+      console.warn('Database cleanup notice:', (readError || savedError)?.message);
+      return { success: false, error: (readError || savedError)?.message };
+    }
+    return { success: true };
+  } catch (err: any) {
+    console.warn('Supabase unreachable during cleanupDatabase:', err?.message);
+    return { success: false, error: err?.message };
   }
-  return { success: true };
 }

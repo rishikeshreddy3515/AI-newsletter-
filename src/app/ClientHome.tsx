@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useRouter } from 'next/navigation';
 import Feed from './Feed';
 import Interactive3DCard from '@/components/ui/interactive-3d-card';
 import { GlowCard } from '@/components/ui/spotlight-card';
@@ -10,15 +11,50 @@ import GlassFolder, { FolderFile } from '@/components/ui/glass-folder';
 import Link from 'next/link';
 import { Sparkles, Activity, FileText, Clock, TrendingUp, Trash2, ArrowRight, Bookmark, Compass } from 'lucide-react';
 import CartoonMascot from '@/components/CartoonMascot';
-import { cleanupDatabase, wipeSavedArticles, updateArticleStatus } from './actions';
+import { cleanupDatabase, wipeSavedArticles } from './actions';
+
+const ART_PRESETS: ("ember" | "dusk" | "verdant" | "aurora" | "glacier")[] = [
+  "ember", "dusk", "verdant", "aurora", "glacier"
+];
 
 export default function ClientHome({ articles }: { articles: any[] }) {
-  const [localArticles, setLocalArticles] = useState(articles);
+  const router = useRouter();
+  const [statusOverrides, setStatusOverrides] = useState<
+    Record<string, { is_read?: boolean; is_saved?: boolean }>
+  >({});
+  const [wipedSaved, setWipedSaved] = useState(false);
   const [isReading, setIsReading] = useState(false);
   const [isWiping, setIsWiping] = useState(false);
 
+  const localArticles = useMemo(
+    () =>
+      articles.map(a => {
+        const override = statusOverrides[a.id];
+        if (!override && !wipedSaved) return a;
+        const current = Array.isArray(a.status) ? a.status[0] : (a.status || {});
+        return {
+          ...a,
+          status: [
+            {
+              ...current,
+              is_read: override?.is_read ?? current.is_read ?? false,
+              is_saved: override?.is_saved ?? (wipedSaved ? false : current.is_saved ?? false),
+            },
+          ],
+        };
+      }),
+    [articles, statusOverrides, wipedSaved]
+  );
+
   useEffect(() => {
-    // Silently enforce the cleanup rules in the background
+    // Run background DB cleanup at most once per hour per browser session instead of every tab switch
+    try {
+      const last = Number(sessionStorage.getItem('brief_cleanup_at') || 0);
+      if (Date.now() - last < 60 * 60 * 1000) return;
+      sessionStorage.setItem('brief_cleanup_at', String(Date.now()));
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
     cleanupDatabase().catch(() => {});
   }, []);
 
@@ -40,45 +76,66 @@ export default function ClientHome({ articles }: { articles: any[] }) {
   const hasUnread = unreadArticles.length > 0;
   const feedArticles = hasUnread ? unreadArticles : localArticles;
 
+  const handleArticleStatusChange = useCallback(
+    (articleId: string, updates: { is_read?: boolean; is_saved?: boolean }) => {
+      setStatusOverrides(prev => ({
+        ...prev,
+        [articleId]: { ...prev[articleId], ...updates },
+      }));
+    },
+    []
+  );
+
   const handleWipeSaved = async (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsWiping(true);
     const { success } = await wipeSavedArticles();
     if (success) {
-      setLocalArticles(prev => prev.filter(a => !isArticleSaved(a)));
+      setWipedSaved(true);
+      setStatusOverrides(prev => {
+        const next: Record<string, { is_read?: boolean; is_saved?: boolean }> = {};
+        for (const [id, val] of Object.entries(prev)) {
+          next[id] = { ...val, is_saved: false };
+        }
+        return next;
+      });
     }
     setIsWiping(false);
   };
 
   const featured = localArticles[0];
-  const savedArticles = localArticles.filter(isArticleSaved);
+  const savedArticles = useMemo(() => localArticles.filter(isArticleSaved), [localArticles]);
 
-  // Transform saved articles into interactive GlassFolder sheets
-  const artPresets: ("ember" | "dusk" | "verdant" | "aurora" | "glacier")[] = [
-    "ember", "dusk", "verdant", "aurora", "glacier"
-  ];
+  const folderFiles: FolderFile[] = useMemo(
+    () =>
+      savedArticles.length > 0
+        ? savedArticles.map((article, i) => {
+            const analysis = Array.isArray(article.analysis) ? article.analysis[0] : article.analysis;
+            return {
+              name: analysis?.short_headline || article.title,
+              meta: `${article.category || 'AI'} · ${article.source?.name || 'News'}`,
+              art: ART_PRESETS[i % ART_PRESETS.length],
+              href: article.url,
+            };
+          })
+        : [
+            { name: "Swipe left on stories", meta: "to save them here", art: "aurora" },
+            { name: "Weekend Rabbit Hole", meta: "Saved articles collection", art: "verdant" },
+            { name: "Autonomous Systems", meta: "AI Architecture · 5 min", art: "ember" },
+          ],
+    [savedArticles]
+  );
 
-  const folderFiles: FolderFile[] = savedArticles.length > 0
-    ? savedArticles.map((article, i) => {
-        const analysis = Array.isArray(article.analysis) ? article.analysis[0] : article.analysis;
-        return {
-          name: analysis?.short_headline || article.title,
-          meta: `${article.category || 'AI'} · ${article.source?.name || 'News'}`,
-          art: artPresets[i % artPresets.length],
-          href: article.url,
-        };
-      })
-    : [
-        { name: "Swipe left on stories", meta: "to save them here", art: "aurora" },
-        { name: "Weekend Rabbit Hole", meta: "Saved articles collection", art: "verdant" },
-        { name: "Autonomous Systems", meta: "AI Architecture · 5 min", art: "ember" },
-      ];
+  const folderMenu = useMemo(
+    () => [{ label: "Open Weekend Archive", onSelect: () => router.push('/read-later') }],
+    [router]
+  );
 
   const totalRead = localArticles.filter(isArticleRead).length;
   const totalSources = 14;
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       {!isReading ? (
         <motion.div
           key="dashboard"
@@ -86,7 +143,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.15 }}
         >
           {/* CINEMATIC 3D ORBIT HERO */}
           <CinematicOrbitHero
@@ -100,10 +157,10 @@ export default function ClientHome({ articles }: { articles: any[] }) {
             {/* FEATURED STORY SPOTLIGHT */}
             {featured && (
               <motion.div 
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.7, ease: "easeOut" }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
                 className="mb-24"
               >
                 <div className="flex items-center gap-4 mb-8">
@@ -139,10 +196,10 @@ export default function ClientHome({ articles }: { articles: any[] }) {
               
               {/* GLASS FOLDER INTERACTIVE CONTAINER */}
               <motion.div
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.7, ease: "easeOut" }}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
                 className="flex flex-col items-center lg:items-start"
               >
                 <div className="w-full mb-6 flex items-center justify-between">
@@ -176,7 +233,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                 </p>
 
                 {/* THE GLASS FOLDER COMPONENT */}
-                <div className="relative p-4 rounded-3xl bg-sage-soft/10 dark:bg-black/20 border border-sage/20 backdrop-blur-xl shadow-xl flex items-center justify-center min-h-[340px] w-full">
+                <div className="relative p-4 rounded-3xl bg-sage-soft/10 dark:bg-black/20 border border-sage/20 backdrop-blur-md shadow-xl flex items-center justify-center min-h-[340px] w-full">
                   <GlassFolder
                     label="Saved Stories"
                     tone="dark"
@@ -184,9 +241,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                     width={330}
                     files={folderFiles}
                     action="more"
-                    menu={[
-                      { label: "Open Weekend Archive", onSelect: () => window.location.href = '/read-later' }
-                    ]}
+                    menu={folderMenu}
                   />
                 </div>
 
@@ -205,10 +260,10 @@ export default function ClientHome({ articles }: { articles: any[] }) {
 
               {/* METHODOLOGY & HOW IT WORKS */}
               <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.7, ease: "easeOut" }}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
               >
                 <GlowCard glowColor="sage" size="full">
                   <div className="flex flex-col h-full justify-center p-2">
@@ -261,10 +316,10 @@ export default function ClientHome({ articles }: { articles: any[] }) {
 
             {/* EDITORIAL ANALYTICS GRID */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
-              transition={{ duration: 0.7, ease: "easeOut" }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
               className="w-full"
             >
               <div className="flex items-center gap-4 mb-8">
@@ -275,28 +330,28 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                 <div className="h-[1px] flex-1 bg-sage-soft/30"></div>
               </div>
 
-              <div className="backdrop-blur-xl bg-sage-soft/10 border border-sage/20 rounded-[2rem] p-8 md:p-12 w-full shadow-sm">
+              <div className="backdrop-blur-md bg-sage-soft/10 border border-sage/20 rounded-[2rem] p-8 md:p-12 w-full shadow-sm">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-center">
                   
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-sm">
+                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
                     <div className="flex justify-center mb-4 text-sage"><FileText size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">{localArticles.length}</div>
                     <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Briefings Available</div>
                   </div>
 
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-sm">
+                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
                     <div className="flex justify-center mb-4 text-sage"><Activity size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">{totalSources}</div>
                     <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Sources Monitored</div>
                   </div>
 
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-sm">
+                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
                     <div className="flex justify-center mb-4 text-gold"><Clock size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">{totalRead}</div>
                     <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Completed Stories</div>
                   </div>
 
-                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-sm">
+                  <div className="p-6 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-sm">
                     <div className="flex justify-center mb-4 text-sage"><TrendingUp size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">98%</div>
                     <div className="text-xs text-text-secondary font-mono uppercase tracking-wider">Signal to Noise</div>
@@ -312,11 +367,15 @@ export default function ClientHome({ articles }: { articles: any[] }) {
         <motion.div
           key="reader"
           className="fixed inset-0 bg-background flex items-center justify-center overflow-hidden z-50"
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } }}
-          exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.25 } }}
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] } }}
+          exit={{ opacity: 0, scale: 1.02, transition: { duration: 0.18 } }}
         >
-          <Feed initialArticles={feedArticles} onClose={() => setIsReading(false)} />
+          <Feed
+            initialArticles={feedArticles}
+            onClose={() => setIsReading(false)}
+            onArticleStatusChange={handleArticleStatusChange}
+          />
         </motion.div>
       )}
     </AnimatePresence>

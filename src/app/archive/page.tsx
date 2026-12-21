@@ -7,7 +7,9 @@ export default async function ArchivePage() {
   const { data: newsletters, error } = await supabaseAdmin
     .from('newsletters')
     .select('id, date, is_sent')
-    .order('date', { ascending: false });
+    .order('date', { ascending: false })
+    .retry(false)
+    .abortSignal(AbortSignal.timeout(2500));
 
   if (error) {
     return <div>Error loading archive.</div>;

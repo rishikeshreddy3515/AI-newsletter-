@@ -3,21 +3,42 @@
 import { useState, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import SwipeCard, { SwipeCardHandle } from '@/components/SwipeCard';
-import { updateArticleStatus } from './actions';
-import { CheckCircle, ArrowLeft, RefreshCw, Book, Bookmark } from 'lucide-react';
+import { updateArticleStatus, revalidateReadingRoutes } from './actions';
+import { ArrowLeft, RefreshCw, Book, Bookmark } from 'lucide-react';
 import CartoonMascot from '@/components/CartoonMascot';
 
-export default function Feed({ initialArticles, onClose }: { initialArticles: any[], onClose: () => void }) {
+export default function Feed({
+  initialArticles,
+  onClose,
+  onArticleStatusChange,
+}: {
+  initialArticles: any[];
+  onClose: () => void;
+  onArticleStatusChange?: (articleId: string, updates: { is_read?: boolean; is_saved?: boolean }) => void;
+}) {
   const [articles, setArticles] = useState(initialArticles);
   const [isSwiping, setIsSwiping] = useState(false);
   const activeCardRef = useRef<SwipeCardHandle>(null);
+  const mutatedRef = useRef(false);
+
+  const handleClose = () => {
+    if (mutatedRef.current) {
+      revalidateReadingRoutes().catch(() => {});
+    }
+    onClose();
+  };
 
   const handleSwipe = (articleId: string, direction: 'left' | 'right') => {
+    mutatedRef.current = true;
+
     // 1. Instantly advance the UI state
     setArticles(prev => prev.filter(a => a.id !== articleId));
-    
-    // 2. Perform optimistic database update in the background (non-blocking)
+
+    // 2. Sync parent dashboard state immediately
     const updates = direction === 'right' ? { is_read: true } : { is_saved: true };
+    onArticleStatusChange?.(articleId, updates);
+
+    // 3. Perform optimistic database update in the background (non-blocking)
     updateArticleStatus(articleId, updates).catch(err => {
       console.warn('Background sync warning:', err);
     });
@@ -46,27 +67,28 @@ export default function Feed({ initialArticles, onClose }: { initialArticles: an
   if (articles.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center text-text-secondary relative w-full h-[100dvh] bg-background overflow-hidden">
-        {/* Animated Background Glow */}
-        <motion.div 
-          animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.2, 0.1] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        <div
+          aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center pointer-events-none"
         >
-          <div className="w-[80vw] h-[80vw] max-w-3xl max-h-3xl rounded-full bg-sage blur-[120px] opacity-40"></div>
-        </motion.div>
+          <div
+            className="w-[80vw] h-[80vw] max-w-3xl max-h-3xl rounded-full opacity-35"
+            style={{ background: 'radial-gradient(circle, rgba(143,162,138,0.35) 0%, rgba(143,162,138,0) 70%)' }}
+          />
+        </div>
 
         <button 
-          onClick={onClose}
-          className="absolute top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-sage-soft/30 backdrop-blur-xl border border-sage/20 rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground"
+          onClick={handleClose}
+          className="absolute top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-sage-soft/30 backdrop-blur-xl border border-sage/20 rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground cursor-pointer"
         >
           <ArrowLeft size={16} /> Dashboard
         </button>
 
         <motion.div 
-          initial={{ opacity: 0, y: 20, scale: 0.95 }}
+          initial={{ opacity: 0, y: 12, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.6, type: "spring", bounce: 0.4 }}
-          className="relative z-10 flex flex-col items-center text-center p-12 backdrop-blur-2xl bg-white/5 dark:bg-black/20 border border-sage/20 rounded-[3rem] shadow-2xl max-w-xl mx-4"
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          className="relative z-10 flex flex-col items-center text-center p-12 backdrop-blur-xl bg-white/5 dark:bg-black/20 border border-sage/20 rounded-[3rem] shadow-2xl max-w-xl mx-4"
         >
           <div className="mb-6 flex items-center justify-center">
             <CartoonMascot state="reading" size={88} />
@@ -79,7 +101,7 @@ export default function Feed({ initialArticles, onClose }: { initialArticles: an
           
           <button 
             onClick={() => setArticles(initialArticles)}
-            className="group relative flex h-16 w-full max-w-[280px] items-center justify-center overflow-hidden rounded-full border border-sage/30 bg-gradient-to-r from-sage to-sage-soft px-10 shadow-[0_0_40px_-10px_rgba(143,162,138,0.6)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_0_80px_-15px_rgba(143,162,138,0.8)] active:scale-95"
+            className="group relative flex h-16 w-full max-w-[280px] items-center justify-center overflow-hidden rounded-full border border-sage/30 bg-gradient-to-r from-sage to-sage-soft px-10 shadow-[0_0_40px_-10px_rgba(143,162,138,0.6)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_0_80px_-15px_rgba(143,162,138,0.8)] active:scale-95 cursor-pointer"
           >
             <div className="absolute inset-0 w-full h-full bg-white/20 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-500 ease-out"></div>
             <span className="relative z-10 flex items-center gap-3 text-lg font-extrabold tracking-widest uppercase text-white drop-shadow-md">
@@ -103,8 +125,8 @@ export default function Feed({ initialArticles, onClose }: { initialArticles: an
   return (
     <div className="flex flex-col lg:flex-row items-center justify-center w-full h-[100dvh] max-w-7xl mx-auto px-6 lg:px-12 py-6 pt-20 lg:py-24 relative bg-background gap-4 lg:gap-24 overflow-hidden">
       <button 
-        onClick={onClose}
-        className="fixed top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-sage-soft/30 backdrop-blur-xl border border-sage/20 rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground"
+        onClick={handleClose}
+        className="fixed top-6 left-6 z-50 flex items-center gap-2 px-4 py-2 bg-sage-soft/30 backdrop-blur-xl border border-sage/20 rounded-full font-bold shadow-sm hover:scale-105 transition-transform text-foreground cursor-pointer"
       >
         <ArrowLeft size={16} /> Dashboard
       </button>
@@ -115,10 +137,10 @@ export default function Feed({ initialArticles, onClose }: { initialArticles: an
           {activeArticle && (
             <motion.div 
               key={activeArticle.id}
-              initial={{ opacity: 0, y: 15, filter: "blur(4px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -15, filter: "blur(4px)" }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
               className="flex flex-col h-full overflow-y-auto hide-scrollbar pb-4 lg:pb-32 pr-2"
             >
               <h2 className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-foreground mb-6 leading-[1.1] tracking-tight">

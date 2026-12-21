@@ -13,13 +13,23 @@ export default async function ReadLaterPage() {
     const { data, error } = await supabaseAdmin
       .from('articles')
       .select(`
-        *,
+        id,
+        title,
+        url,
+        publication_date,
+        category,
+        description,
         source:sources(name),
-        analysis:article_analysis(*),
+        analysis:article_analysis(
+          short_headline,
+          detailed_summary
+        ),
         status:user_article_status!inner(status, is_read, is_saved)
       `)
       .or('is_saved.eq.true,status.eq.read_later', { foreignTable: 'user_article_status' })
-      .order('publication_date', { ascending: false });
+      .order('publication_date', { ascending: false })
+      .retry(false)
+      .abortSignal(AbortSignal.timeout(2500));
 
     if (!error && data) {
       articles = data;
