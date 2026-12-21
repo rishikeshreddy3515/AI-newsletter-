@@ -58,7 +58,6 @@ export default async function ReadLaterPage() {
         <div className="mb-8">
           <GlassFolder
             label="Empty Vault"
-            tone="dark"
             art="glacier"
             width={320}
             files={[
@@ -103,7 +102,6 @@ export default async function ReadLaterPage() {
           <div className="hidden md:block shrink-0">
             <GlassFolder
               label="Saved Archive"
-              tone="dark"
               art="champagne"
               width={260}
               files={folderFiles.slice(0, 4)}
@@ -115,7 +113,7 @@ export default async function ReadLaterPage() {
           {articles.map((article: any) => {
             const analysis = Array.isArray(article.analysis) ? article.analysis[0] : article.analysis;
             return (
-              <div key={article.id} className="bg-card rounded-[2rem] p-8 shadow-sm border border-border-subtle hover:shadow-[0_0_32px_-12px_rgba(230,190,120,0.22)] hover:border-sage/40 transition-all flex flex-col group">
+              <div key={article.id} className="bg-card rounded-[2rem] p-8 shadow-sm border border-border-subtle hover:shadow-[0_0_32px_-12px_rgba(var(--glow-rgb),0.22)] hover:border-sage/40 transition-all flex flex-col group">
                 <div className="flex items-center justify-between mb-6">
                   <span className="px-3 py-1 bg-sage/10 text-sage border border-sage/20 text-[10px] font-black uppercase tracking-widest rounded-full">
                     {article.category}

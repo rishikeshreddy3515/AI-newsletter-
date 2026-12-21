@@ -238,7 +238,7 @@ export default function CinematicOrbitHero({
   const pointer = usePointerParallax(spread, !reduce);
 
   return (
-    <section ref={wrapRef} className="relative w-full h-[175vh] bg-background text-foreground transition-colors duration-500">
+    <section ref={wrapRef} className="relative w-full h-[175vh] bg-background text-foreground">
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col items-center justify-start pt-14 md:pt-18">
         
         {/* Ambient atmospheric aura (radial gradient avoids heavy GPU blur filter) */}
@@ -246,7 +246,7 @@ export default function CinematicOrbitHero({
           aria-hidden="true"
           className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[85vw] md:w-[58vw] h-[55vw] md:h-[42vw] rounded-full pointer-events-none opacity-90"
           style={{
-            background: "radial-gradient(closest-side, rgba(230,190,120,0.18) 0%, rgba(230,190,120,0.06) 50%, transparent 100%)",
+            background: "radial-gradient(closest-side, rgba(var(--glow-rgb), 0.18) 0%, rgba(var(--glow-rgb), 0.06) 50%, transparent 100%)",
           }}
         />
 
@@ -264,7 +264,7 @@ export default function CinematicOrbitHero({
           {/* Crisp, Bold Title */}
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.08] text-foreground">
             Daily Intelligence.<br />
-            <span className="text-sage drop-shadow-[0_0_28px_rgba(230,190,120,0.28)]">
+            <span className="text-sage drop-shadow-[0_0_28px_rgba(var(--glow-rgb),0.28)]">
               Curated by AI.
             </span>
           </h1>
@@ -279,7 +279,7 @@ export default function CinematicOrbitHero({
             <div className="mt-6 flex items-center justify-center gap-4">
               <button
                 onClick={onStartReading}
-                className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-foreground text-background font-bold text-xs uppercase tracking-widest shadow-xl hover:shadow-[0_0_30px_-4px_rgba(230,190,120,0.45)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-foreground text-background font-bold text-xs uppercase tracking-widest shadow-xl hover:shadow-[0_0_30px_-4px_rgba(var(--glow-rgb),0.45)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
               >
                 <BookOpen size={16} className="text-background" />
                 <span>Start Reading (3 min)</span>

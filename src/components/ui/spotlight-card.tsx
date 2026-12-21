@@ -93,7 +93,7 @@ const GlowCard: React.FC<GlowCardProps> = ({
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: 'var(--gc-opacity, 0)',
-          background: `radial-gradient(320px circle at var(--gc-x, 50%) var(--gc-y, 50%), rgba(${rgb}, 0.16), transparent 70%)`,
+          background: `radial-gradient(320px circle at var(--gc-x, 50%) var(--gc-y, 50%), rgba(var(--glow-rgb, ${rgb}), 0.16), transparent 70%)`,
         }}
       />
       <div className="relative z-10 h-full w-full">{children}</div>

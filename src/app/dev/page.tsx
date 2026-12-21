@@ -54,7 +54,7 @@ export default function DevPage() {
         <button
           onClick={() => trigger('ingest')}
           disabled={loading !== null}
-          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(230,190,120,0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
+          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(var(--glow-rgb),0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
         >
           {loading === 'ingest' ? <Loader2 className="animate-spin text-sage" size={32} /> : <Rss className="text-sage" size={32} />}
           <span className="font-bold">1. Run Ingestion</span>
@@ -63,7 +63,7 @@ export default function DevPage() {
         <button
           onClick={() => trigger('analyze')}
           disabled={loading !== null}
-          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(230,190,120,0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
+          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(var(--glow-rgb),0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
         >
           {loading === 'analyze' ? <Loader2 className="animate-spin text-sage" size={32} /> : <Bot className="text-gold" size={32} />}
           <span className="font-bold">2. Run AI Analysis</span>
@@ -72,7 +72,7 @@ export default function DevPage() {
         <button
           onClick={() => trigger('newsletter')}
           disabled={loading !== null}
-          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(230,190,120,0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
+          className="flex flex-col items-center justify-center gap-3 bg-card p-6 rounded-2xl border border-border-subtle shadow-sm hover:shadow-[0_0_24px_-8px_rgba(var(--glow-rgb),0.28)] hover:border-sage/50 transition disabled:opacity-50 text-foreground cursor-pointer"
         >
           {loading === 'newsletter' ? <Loader2 className="animate-spin text-sage" size={32} /> : <Mail className="text-sage" size={32} />}
           <span className="font-bold">3. Generate & Email</span>

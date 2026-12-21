@@ -92,8 +92,8 @@ export default function Interactive3DCard({
         
         {/* If no image, create a visual placeholder using palette */}
         {!image && (
-          <div className="h-[55%] relative overflow-hidden bg-[#15171A] flex flex-col items-center justify-center p-6 text-center">
-             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(230,190,120,0.12),transparent_65%)]"></div>
+          <div className="h-[55%] relative overflow-hidden bg-surface-active flex flex-col items-center justify-center p-6 text-center">
+             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(var(--glow-rgb),0.14),transparent_65%)]"></div>
              <div className="absolute inset-0 bg-gradient-to-t from-card via-card/25 to-transparent"></div>
              <span className="relative z-10 font-mono text-sage text-lg tracking-widest uppercase">Editorial Focus</span>
           </div>

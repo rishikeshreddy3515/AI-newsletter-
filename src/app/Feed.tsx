@@ -73,7 +73,7 @@ export default function Feed({
         >
           <div
             className="w-[80vw] h-[80vw] max-w-3xl max-h-3xl rounded-full opacity-35"
-            style={{ background: 'radial-gradient(closest-side, rgba(230,190,120,0.18) 0%, rgba(230,190,120,0.05) 55%, transparent 100%)' }}
+            style={{ background: 'radial-gradient(closest-side, rgba(var(--glow-rgb), 0.18) 0%, rgba(var(--glow-rgb), 0.05) 55%, transparent 100%)' }}
           />
         </div>
 
@@ -101,7 +101,7 @@ export default function Feed({
           
           <button 
             onClick={() => setArticles(initialArticles)}
-            className="group relative flex h-16 w-full max-w-[280px] items-center justify-center overflow-hidden rounded-full border border-sage/40 bg-sage px-10 shadow-[0_0_40px_-10px_rgba(230,190,120,0.55)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_0_80px_-15px_rgba(230,190,120,0.75)] active:scale-95 cursor-pointer"
+            className="group relative flex h-16 w-full max-w-[280px] items-center justify-center overflow-hidden rounded-full border border-sage/40 bg-sage px-10 shadow-[0_0_40px_-10px_rgba(var(--glow-rgb),0.55)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_0_80px_-15px_rgba(var(--glow-rgb),0.75)] active:scale-95 cursor-pointer"
           >
             <div className="absolute inset-0 w-full h-full bg-white/20 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-500 ease-out"></div>
             <span className="relative z-10 flex items-center gap-3 text-lg font-extrabold tracking-widest uppercase text-background">

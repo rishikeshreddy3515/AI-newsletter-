@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTheme } from "@/components/ThemeProvider";
 import "./glass-folder.css";
 
 export type ArtPreset = "aurora" | "ember" | "dusk" | "glacier" | "verdant" | "coastal" | "emerald" | "champagne";
@@ -495,7 +496,7 @@ const SAMPLE_FILES: FolderFile[] = [
 export default function GlassFolder({
   label = "Saved Stories",
   meta,
-  tone = "dark",
+  tone: toneProp,
   art = "aurora",
   seed = 3,
   image,
@@ -515,6 +516,8 @@ export default function GlassFolder({
   className,
   style,
 }: GlassFolderProps) {
+  const { theme } = useTheme();
+  const tone = toneProp ?? theme;
   const uid = React.useId().replace(/:/g, "");
   const rootRef = React.useRef<HTMLDivElement>(null);
   const filesRef = React.useRef<HTMLDivElement>(null);

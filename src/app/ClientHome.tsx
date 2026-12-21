@@ -219,7 +219,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                     <button
                       onClick={handleWipeSaved}
                       disabled={isWiping}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-[#191B1E] text-text-muted hover:text-red-400 border border-border-subtle rounded-full text-xs font-bold tracking-wider uppercase transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-surface-active text-text-muted hover:text-red-400 border border-border-subtle rounded-full text-xs font-bold tracking-wider uppercase transition-all cursor-pointer"
                       title="Clear saved articles"
                     >
                       <Trash2 size={13} />
@@ -236,7 +236,6 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                 <div className="relative p-4 rounded-3xl bg-card border border-border-subtle shadow-xl flex items-center justify-center min-h-[340px] w-full">
                   <GlassFolder
                     label="Saved Stories"
-                    tone="dark"
                     art="champagne"
                     width={330}
                     files={folderFiles}
