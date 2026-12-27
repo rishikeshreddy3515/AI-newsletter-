@@ -10,9 +10,9 @@ const VALID_ID_REGEX = /^[a-zA-Z0-9-]{4,64}$/;
 export default async function ArchiveDetailPage({
   params,
 }: {
-  params: Promise<{ id: string }> | { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const { id } = await Promise.resolve(params);
+  const { id } = await params;
 
   let newsletter: NewsletterDoc | null = null;
   if (VALID_ID_REGEX.test(id)) {

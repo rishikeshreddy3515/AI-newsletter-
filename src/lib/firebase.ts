@@ -2,8 +2,19 @@ import { cert, getApp, getApps, initializeApp, applicationDefault } from 'fireba
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
+function stripWrappingQuotes(value: string | undefined): string {
+  const trimmed = value?.trim() ?? '';
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 function parseServiceAccount() {
-  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim();
+  const rawJson = stripWrappingQuotes(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
   if (rawJson) {
     const parsed = JSON.parse(rawJson) as {
       project_id?: string;
@@ -23,9 +34,11 @@ function parseServiceAccount() {
     return { projectId, clientEmail, privateKey };
   }
 
-  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
+  const projectId = stripWrappingQuotes(process.env.FIREBASE_PROJECT_ID);
+  const clientEmail = stripWrappingQuotes(process.env.FIREBASE_CLIENT_EMAIL);
+  const privateKey = stripWrappingQuotes(process.env.FIREBASE_PRIVATE_KEY)
+    .replace(/\\n/g, '\n')
+    .trim();
 
   if (projectId && clientEmail && privateKey) {
     return { projectId, clientEmail, privateKey };

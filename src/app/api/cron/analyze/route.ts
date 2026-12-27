@@ -249,7 +249,7 @@ async function runAnalyze(request: Request) {
       .get();
 
     if (totalAnalyzed > 0) {
-      revalidateTag('brief-articles', 'max');
+      revalidateTag('brief-articles', { expire: 0 });
       revalidatePath('/');
     }
 
