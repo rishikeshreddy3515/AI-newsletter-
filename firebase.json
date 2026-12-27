@@ -1,0 +1,22 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "asia-south1"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "AI Morning Brief",
+        "authorizedRedirectUris": [
+          "https://ai-morning-brief-8429.firebaseapp.com/__/auth/handler",
+          "https://ai-newsletter-iota.vercel.app/__/auth/handler",
+          "http://localhost:3000/__/auth/handler"
+        ],
+        "supportEmail": "rishike3534d@gmail.com"
+      }
+    }
+  }
+}

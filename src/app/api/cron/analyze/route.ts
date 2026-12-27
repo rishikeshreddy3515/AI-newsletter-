@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
-import { supabaseAdmin } from '@/lib/supabase';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { getDb } from '@/lib/firebase';
 import { ai } from '@/lib/gemini';
 import { isCronAuthorized } from '@/lib/cron-auth';
+import type { ArticleAnalysisData, ArticleDoc } from '@/lib/brief-store';
 import { Type, Schema } from '@google/genai';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // Allow Vercel up to 5 minutes
 
 const BATCH_SIZE = 10;
-const MAX_BATCHES_PER_RUN = 2;
+const MAX_BATCHES_PER_RUN = 5;
 const TIME_BUDGET_MS = 90_000;
 const MODEL_TIMEOUT_MS = 20_000;
 const MODEL_CANDIDATES = [
@@ -62,22 +63,8 @@ const responseSchema: Schema = {
   },
 };
 
-interface AnalysisRow {
+interface AnalysisRow extends Omit<ArticleAnalysisData, 'created_at'> {
   article_id: string;
-  category: string;
-  importance_score: number;
-  novelty_score: number;
-  technical_relevance_score: number;
-  research_value_score: number;
-  industry_impact_score: number;
-  short_headline: string;
-  one_sentence_summary: string;
-  detailed_summary: string;
-  why_it_matters: string;
-  key_technical_details: string;
-  editorial_comment?: string | null;
-  related_topics: string[];
-  is_worth_including: boolean;
 }
 
 function sanitizeBatchResults(raw: unknown, allowedIds: Set<string>): AnalysisRow[] {
@@ -161,6 +148,7 @@ async function runAnalyze(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const db = getDb();
     const startedAt = Date.now();
     let totalAnalyzed = 0;
     let warning: string | undefined;
@@ -168,21 +156,27 @@ async function runAnalyze(request: Request) {
     for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch++) {
       if (Date.now() - startedAt > TIME_BUDGET_MS) break;
 
-      // Filter unanalyzed articles directly in Postgres so .limit() applies after filtering
-      const { data: articlesToAnalyze, error: fetchError } = await supabaseAdmin
-        .from('articles')
-        .select('id, title, description, category, url, publication_date, article_analysis(id)')
-        .is('article_analysis', null)
-        .order('publication_date', { ascending: false })
-        .limit(BATCH_SIZE);
+      const unanalyzedSnap = await db
+        .collection('articles')
+        .where('has_analysis', '==', false)
+        .orderBy('publication_date', 'desc')
+        .limit(BATCH_SIZE)
+        .get();
 
-      if (fetchError) {
-        throw new Error(`Fetch error: ${fetchError.message}`);
-      }
-
-      if (!articlesToAnalyze || articlesToAnalyze.length === 0) {
+      if (unanalyzedSnap.empty) {
         break;
       }
+
+      const articlesToAnalyze = unanalyzedSnap.docs.map((doc) => {
+        const data = doc.data() as ArticleDoc;
+        return {
+          id: doc.id,
+          title: data.title,
+          description: data.description,
+          category: data.category,
+          url: data.url,
+        };
+      });
 
       const prompt = `
       You are an expert AI and machine learning analyst and a witty, intelligent editorial companion. 
@@ -217,14 +211,21 @@ async function runAnalyze(request: Request) {
           throw new Error('Gemini response did not contain any valid matching article_id rows.');
         }
 
-        const { error: insertError } = await supabaseAdmin
-          .from('article_analysis')
-          .upsert(analysisResults, { onConflict: 'article_id', ignoreDuplicates: true });
-
-        if (insertError) {
-          console.error('DB Batch Insert Error:', insertError);
-          throw new Error(`DB Insert Error: ${insertError.message}`);
+        const nowIso = new Date().toISOString();
+        const writeBatch = db.batch();
+        for (const row of analysisResults) {
+          const { article_id: articleId, ...analysisPayload } = row;
+          const articleRef = db.collection('articles').doc(articleId);
+          writeBatch.update(articleRef, {
+            has_analysis: true,
+            is_worth_including: analysisPayload.is_worth_including,
+            analysis: {
+              ...analysisPayload,
+              created_at: nowIso,
+            },
+          });
         }
+        await writeBatch.commit();
 
         totalAnalyzed += analysisResults.length;
       } catch (batchError: unknown) {
@@ -241,19 +242,21 @@ async function runAnalyze(request: Request) {
       }
     }
 
-    const { count: remainingCount } = await supabaseAdmin
-      .from('articles')
-      .select('id, article_analysis(id)', { count: 'exact', head: true })
-      .is('article_analysis', null);
+    const remainingSnap = await db
+      .collection('articles')
+      .where('has_analysis', '==', false)
+      .count()
+      .get();
 
     if (totalAnalyzed > 0) {
+      revalidateTag('brief-articles', 'max');
       revalidatePath('/');
     }
 
     return NextResponse.json({
       success: true,
       analyzed: totalAnalyzed,
-      remaining: remainingCount ?? 0,
+      remaining: remainingSnap.data().count,
       ...(warning ? { warning } : {}),
       message:
         totalAnalyzed === 0

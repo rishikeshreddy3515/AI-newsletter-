@@ -1,38 +1,73 @@
-import { supabaseAdmin } from '@/lib/supabase';
 import Link from 'next/link';
-import { ExternalLink, ArrowLeft, Trash2, Bookmark, Sparkles } from 'lucide-react';
+import { ExternalLink, ArrowLeft, Trash2, Bookmark, LogIn } from 'lucide-react';
 import { removeSavedArticle } from '../actions';
 import GlassFolder, { FolderFile } from '@/components/ui/glass-folder';
 import CartoonMascot from '@/components/CartoonMascot';
+import { getDb } from '@/lib/firebase';
+import { getSessionUser } from '@/lib/auth-server';
+import { toArticleView, type ArticleDoc, type ArticleStatusData, type ArticleView } from '@/lib/brief-store';
+import { sanitizeHttpUrl } from '@/lib/sanitize';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ReadLaterPage() {
-  let articles: any[] = [];
-  try {
-    const { data, error } = await supabaseAdmin
-      .from('articles')
-      .select(`
-        id,
-        title,
-        url,
-        publication_date,
-        category,
-        description,
-        source:sources(name),
-        analysis:article_analysis(
-          short_headline,
-          detailed_summary
-        ),
-        status:user_article_status!inner(status, is_read, is_saved)
-      `)
-      .or('is_saved.eq.true,status.eq.read_later', { foreignTable: 'user_article_status' })
-      .order('publication_date', { ascending: false })
-      .retry(false)
-      .abortSignal(AbortSignal.timeout(2500));
+  const sessionUser = await getSessionUser();
 
-    if (!error && data) {
-      articles = data;
+  if (!sessionUser) {
+    return (
+      <main className="min-h-[80vh] flex flex-col items-center justify-center p-6 text-center bg-background text-foreground">
+        <CartoonMascot state="thinking" size={64} className="mb-4" />
+        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">
+          Sign in to open your Saved Vault
+        </h1>
+        <p className="text-text-secondary max-w-md mb-8 font-medium">
+          Your bookmarked articles and reading progress are saved privately to your account.
+        </p>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/login?next=/read-later"
+            className="inline-flex items-center gap-2 px-7 py-3.5 bg-foreground text-background font-bold rounded-full hover:scale-105 active:scale-95 transition-transform uppercase text-xs tracking-widest shadow-lg"
+          >
+            <LogIn size={15} /> Sign In
+          </Link>
+          <Link
+            href="/"
+            className="px-6 py-3.5 bg-card border border-border-subtle text-foreground font-bold rounded-full hover:border-sage/50 transition-colors uppercase text-xs tracking-widest"
+          >
+            Back Home
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  let articles: ArticleView[] = [];
+  try {
+    const db = getDb();
+    const statusSnap = await db
+      .collection('users')
+      .doc(sessionUser.uid)
+      .collection('article_status')
+      .where('is_saved', '==', true)
+      .orderBy('updated_at', 'desc')
+      .get();
+
+    if (!statusSnap.empty) {
+      const refs = statusSnap.docs.map((doc) => db.collection('articles').doc(doc.id));
+      const articleSnaps = await db.getAll(...refs);
+
+      articles = articleSnaps
+        .map((snap, idx) => {
+          if (!snap.exists) return null;
+          const view = toArticleView(snap.id, snap.data() as ArticleDoc);
+          view.status = [statusSnap.docs[idx].data() as ArticleStatusData];
+          return view;
+        })
+        .filter((item): item is ArticleView => item !== null)
+        .sort(
+          (a, b) =>
+            new Date(b.publication_date).getTime() - new Date(a.publication_date).getTime()
+        );
     }
   } catch (err) {
     console.warn("Could not query saved articles:", err);
@@ -44,11 +79,12 @@ export default async function ReadLaterPage() {
 
   const folderFiles: FolderFile[] = articles.map((article, i) => {
     const analysis = Array.isArray(article.analysis) ? article.analysis[0] : article.analysis;
+    const safeHref = sanitizeHttpUrl(article.url);
     return {
       name: analysis?.short_headline || article.title,
       meta: `${article.category || 'AI'} · ${article.source?.name || 'News'}`,
       art: artPresets[i % artPresets.length],
-      href: article.url,
+      href: safeHref,
     };
   });
 
@@ -74,7 +110,7 @@ export default async function ReadLaterPage() {
           While reading the morning brief, swipe left or tap the bookmark button to tuck stories into this glass folder for the weekend.
         </p>
         <Link href="/" className="mt-8 px-8 py-3.5 bg-foreground text-background font-bold rounded-full hover:scale-105 active:scale-95 transition-transform uppercase text-xs tracking-widest shadow-lg">
-          Explore Today's Brief
+          Explore Today&apos;s Brief
         </Link>
       </main>
     );
@@ -110,7 +146,7 @@ export default async function ReadLaterPage() {
         </header>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {articles.map((article: any) => {
+          {articles.map((article) => {
             const analysis = Array.isArray(article.analysis) ? article.analysis[0] : article.analysis;
             return (
               <div key={article.id} className="bg-card rounded-[2rem] p-8 shadow-sm border border-border-subtle hover:shadow-[0_0_32px_-12px_rgba(var(--glow-rgb),0.22)] hover:border-sage/40 transition-all flex flex-col group">
@@ -132,7 +168,7 @@ export default async function ReadLaterPage() {
                   <span className="text-xs font-mono font-bold text-gold uppercase tracking-widest">{article.source?.name}</span>
                   <div className="flex items-center gap-4">
                     <a 
-                      href={article.url} 
+                      href={sanitizeHttpUrl(article.url)} 
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="flex items-center gap-1 text-sm font-bold text-sage hover:text-foreground transition-colors"

@@ -3,6 +3,8 @@
 import { motion, useMotionValue, useTransform, PanInfo, animate } from 'framer-motion';
 import { useImperativeHandle, forwardRef, useState } from 'react';
 import { ExternalLink, Check, BookmarkPlus } from 'lucide-react';
+import { sanitizeHttpUrl } from '@/lib/sanitize';
+import type { ArticleAnalysisData } from '@/lib/brief-store';
 
 interface Article {
   id: string;
@@ -13,7 +15,7 @@ interface Article {
   category: string;
   image_url?: string;
   description?: string;
-  analysis: any[];
+  analysis: ArticleAnalysisData[];
 }
 
 export interface SwipeCardHandle {
@@ -47,7 +49,6 @@ const SwipeCard = forwardRef<SwipeCardHandle, {
   const [isExiting, setIsExiting] = useState(false);
   
   const rotate = useTransform(x, [-200, 200], [-8, 8]);
-  const dragScale = useTransform(x, [-200, 0, 200], [0.95, 1, 0.95]);
 
   const readOpacity = useTransform(x, [0, 150], [0, 1]);
   const readLaterOpacity = useTransform(x, [0, -150], [0, 1]);
@@ -77,7 +78,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, {
     dragConstraints: { left: 0, right: 0 },
     dragDirectionLock: true,
     dragElastic: 1,
-    onDragEnd: async (e: any, info: PanInfo) => {
+    onDragEnd: async (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
       const threshold = 120;
       if (info.offset.x > threshold || info.velocity.x > 500) {
         await handleSwipeAction('right');
@@ -94,7 +95,8 @@ const SwipeCard = forwardRef<SwipeCardHandle, {
   const baseScale = Math.max(0, 1 - index * 0.05);
   const baseOpacity = isActive ? 1 : Math.max(0, 1 - index * 0.2);
   
-  const imageUrl = article.image_url || getFallbackImage(article.id);
+  const rawImg = article.image_url ? sanitizeHttpUrl(article.image_url) : '#';
+  const imageUrl = rawImg !== '#' ? rawImg : getFallbackImage(article.id);
   const analysis = Array.isArray(article.analysis) ? article.analysis[0] : article.analysis;
 
   return (
@@ -191,7 +193,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, {
             )}
             
             <a 
-              href={article.url} 
+              href={sanitizeHttpUrl(article.url)} 
               target="_blank" 
               rel="noopener noreferrer" 
               className="flex items-center justify-center gap-2 w-full py-3.5 mb-6 bg-white/10 hover:bg-white/20 text-white rounded-xl backdrop-blur-md transition-colors font-bold text-sm uppercase tracking-widest border border-white/10 shadow-xl"

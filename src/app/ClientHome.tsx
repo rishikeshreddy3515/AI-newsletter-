@@ -9,16 +9,46 @@ import { GlowCard } from '@/components/ui/spotlight-card';
 import CinematicOrbitHero from '@/components/ui/cinematic-orbit-hero';
 import GlassFolder, { FolderFile } from '@/components/ui/glass-folder';
 import Link from 'next/link';
-import { Sparkles, Activity, FileText, Clock, TrendingUp, Trash2, ArrowRight, Bookmark, Compass } from 'lucide-react';
+import {
+  Sparkles,
+  Activity,
+  FileText,
+  Clock,
+  TrendingUp,
+  Trash2,
+  ArrowRight,
+  Bookmark,
+  Compass,
+  Bell,
+  SlidersHorizontal,
+  LogIn,
+} from 'lucide-react';
 import CartoonMascot from '@/components/CartoonMascot';
 import { cleanupDatabase, wipeSavedArticles } from './actions';
+import type { ArticleStatusData, ArticleView, UserProfile } from '@/lib/brief-store';
+import { INTEREST_BY_ID } from '@/lib/interests';
+import { sanitizeHttpUrl } from '@/lib/sanitize';
+import { useAuth } from '@/components/AuthProvider';
+
+type ClientArticle = ArticleView & { matched_interests?: string[] };
 
 const ART_PRESETS: ("champagne" | "dusk" | "aurora" | "glacier" | "ember")[] = [
   "champagne", "dusk", "aurora", "glacier", "ember"
 ];
 
-export default function ClientHome({ articles }: { articles: any[] }) {
+export default function ClientHome({
+  articles,
+  totalSources = 12,
+  initialUser = null,
+}: {
+  articles: ClientArticle[];
+  totalSources?: number;
+  initialUser?: UserProfile | null;
+}) {
   const router = useRouter();
+  const { user: contextUser, openAuthModal } = useAuth();
+  const activeUser = contextUser ?? initialUser;
+
   const [statusOverrides, setStatusOverrides] = useState<
     Record<string, { is_read?: boolean; is_saved?: boolean }>
   >({});
@@ -26,19 +56,32 @@ export default function ClientHome({ articles }: { articles: any[] }) {
   const [isReading, setIsReading] = useState(false);
   const [isWiping, setIsWiping] = useState(false);
 
-  const localArticles = useMemo(
+  const localArticles = useMemo<ClientArticle[]>(
     () =>
       articles.map(a => {
         const override = statusOverrides[a.id];
         if (!override && !wipedSaved) return a;
-        const current = Array.isArray(a.status) ? a.status[0] : (a.status || {});
+        const current = (Array.isArray(a.status) ? a.status[0] : a.status) ?? {
+          status: 'unread' as const,
+          is_read: false,
+          is_saved: false,
+          updated_at: '',
+        };
+        const isRead = override?.is_read ?? current.is_read ?? false;
+        const isSaved = override?.is_saved ?? (wipedSaved ? false : current.is_saved ?? false);
+        const nextStatus: ArticleStatusData['status'] = isSaved
+          ? 'read_later'
+          : isRead
+            ? 'read'
+            : 'unread';
         return {
           ...a,
           status: [
             {
               ...current,
-              is_read: override?.is_read ?? current.is_read ?? false,
-              is_saved: override?.is_saved ?? (wipedSaved ? false : current.is_saved ?? false),
+              status: nextStatus,
+              is_read: isRead,
+              is_saved: isSaved,
             },
           ],
         };
@@ -58,17 +101,17 @@ export default function ClientHome({ articles }: { articles: any[] }) {
     cleanupDatabase().catch(() => {});
   }, []);
 
-  const isArticleRead = (article: any) => {
+  const isArticleRead = (article: ClientArticle) => {
     const st = Array.isArray(article.status) ? article.status[0] : article.status;
     return st?.is_read === true || st?.status === 'read';
   };
 
-  const isArticleSaved = (article: any) => {
+  const isArticleSaved = (article: ClientArticle) => {
     const st = Array.isArray(article.status) ? article.status[0] : article.status;
     return st?.is_saved === true || st?.status === 'read_later';
   };
 
-  const isArticleCompleted = (article: any) => {
+  const isArticleCompleted = (article: ClientArticle) => {
     return isArticleRead(article) || isArticleSaved(article);
   };
 
@@ -115,7 +158,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
               name: analysis?.short_headline || article.title,
               meta: `${article.category || 'AI'} · ${article.source?.name || 'News'}`,
               art: ART_PRESETS[i % ART_PRESETS.length],
-              href: article.url,
+              href: sanitizeHttpUrl(article.url),
             };
           })
         : [
@@ -132,7 +175,21 @@ export default function ClientHome({ articles }: { articles: any[] }) {
   );
 
   const totalRead = localArticles.filter(isArticleRead).length;
-  const totalSources = 14;
+
+  const userInterestLabels = useMemo(() => {
+    if (!activeUser) return [];
+    const labels = activeUser.interests
+      .map((id) => INTEREST_BY_ID.get(id)?.shortLabel)
+      .filter((label): label is string => Boolean(label));
+    return [...labels, ...(activeUser.custom_keywords ?? [])];
+  }, [activeUser]);
+
+  const featuredTags = useMemo(() => {
+    if (!featured) return [];
+    const matched = Array.isArray(featured.matched_interests) ? featured.matched_interests : [];
+    if (matched.length > 0) return matched;
+    return [featured.category || 'AI', 'Front Page', 'Curated'];
+  }, [featured]);
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -153,10 +210,71 @@ export default function ClientHome({ articles }: { articles: any[] }) {
 
           {/* MAIN EDITORIAL CONTENT SECTION */}
           <div className="max-w-6xl mx-auto px-6 md:px-12 py-16 pb-32">
-            
+
+            {/* PERSONALIZATION STATUS BAR */}
+            <div className="mb-14 p-5 md:p-6 rounded-3xl bg-card border border-border-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+              {activeUser ? (
+                <>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-wider text-sage font-bold">
+                      <Sparkles size={13} />
+                      <span>Personalized for {activeUser.display_name || activeUser.email}</span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-active border border-border-subtle text-[10px] text-foreground">
+                        <Bell size={11} className={activeUser.daily_email_enabled ? 'text-sage' : 'text-text-muted'} />
+                        Daily 6 AM Email: {activeUser.daily_email_enabled ? 'On' : 'Off'}
+                      </span>
+                    </div>
+                    {userInterestLabels.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {userInterestLabels.map((label) => (
+                          <span
+                            key={label}
+                            className="px-2.5 py-1 rounded-full bg-sage/10 border border-sage/25 text-xs font-medium text-foreground"
+                          >
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-text-secondary">
+                        Pick your AI &amp; Tech interests so your morning feed and email digest rank around what you care about.
+                      </p>
+                    )}
+                  </div>
+
+                  <Link
+                    href="/preferences"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-active border border-border-subtle hover:border-sage/50 text-xs font-bold uppercase tracking-wider text-foreground shrink-0 transition-colors"
+                  >
+                    <SlidersHorizontal size={14} className="text-sage" />
+                    <span>{activeUser.onboarding_completed ? 'Edit Interests & Email' : 'Complete Setup'}</span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-sage font-bold mb-1">
+                      <Bell size={13} /> Personalized AI &amp; Tech Brief
+                    </div>
+                    <p className="text-sm text-text-secondary">
+                      Sign in with Google or Email to pick your AI &amp; Tech interests and opt into daily 6 AM update emails.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openAuthModal}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-foreground text-background text-xs font-bold uppercase tracking-wider hover:opacity-90 shrink-0 transition-opacity cursor-pointer"
+                  >
+                    <LogIn size={14} />
+                    <span>Sign In &amp; Personalize</span>
+                  </button>
+                </>
+              )}
+            </div>
+
             {/* FEATURED STORY SPOTLIGHT */}
             {featured && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
@@ -166,12 +284,12 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                 <div className="flex items-center gap-4 mb-8">
                   <div className="h-[1px] flex-1 bg-border-subtle"></div>
                   <span className="text-xs font-mono font-bold tracking-widest uppercase text-sage flex items-center gap-2">
-                    <Sparkles size={14} /> Lead Story of the Day
+                    <Sparkles size={14} /> {activeUser && userInterestLabels.length > 0 ? 'Top Story For Your Interests' : 'Lead Story of the Day'}
                   </span>
                   <div className="h-[1px] flex-1 bg-border-subtle"></div>
                 </div>
 
-                <div 
+                <div
                   onClick={() => setIsReading(true)}
                   className="cursor-pointer group"
                 >
@@ -179,7 +297,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                     image={featured.image_url}
                     title={featured.analysis?.[0]?.short_headline || featured.title}
                     description={(featured.analysis?.[0]?.one_sentence_summary || featured.description || '').replace(/<[^>]+>/g, '')}
-                    tags={[featured.category || 'AI', 'Front Page', 'Curated']}
+                    tags={featuredTags}
                     actions={
                       <span className="inline-flex items-center gap-2 text-sm font-bold text-sage group-hover:translate-x-1 transition-transform">
                         Read Story in Full Brief <ArrowRight size={16} />
@@ -193,7 +311,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
 
             {/* TWO-COLUMN EDITORIAL: GLASS FOLDER SAVED SECTION & METHODOLOGY */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-24 items-center">
-              
+
               {/* GLASS FOLDER INTERACTIVE CONTAINER */}
               <motion.div
                 initial={{ opacity: 0, y: 18 }}
@@ -248,7 +366,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                   <span className="text-xs font-mono text-text-muted">
                     {savedArticles.length} {savedArticles.length === 1 ? 'item' : 'items'} saved
                   </span>
-                  <Link 
+                  <Link
                     href="/read-later"
                     className="text-xs font-mono font-bold text-sage hover:underline flex items-center gap-1"
                   >
@@ -272,30 +390,30 @@ export default function ClientHome({ articles }: { articles: any[] }) {
                       </div>
                       <CartoonMascot state="thinking" size={44} />
                     </div>
-                    
+
                     <h3 className="text-3xl font-extrabold text-foreground mb-4 tracking-tight">
                       Curated Daily Intelligence
                     </h3>
-                    
+
                     <p className="text-text-secondary text-sm mb-6 leading-relaxed">
-                      Instead of overwhelming noise, our agentic pipeline filters hundreds of arXiv preprints, GitHub releases, and executive disclosures down to what actually matters.
+                      Instead of overwhelming noise, our agentic pipeline filters research preprints, lab announcements, and developer blogs down to your AI &amp; Tech interests.
                     </p>
 
                     <div className="space-y-4 text-sm text-text-secondary">
                       <div className="flex gap-4 items-start">
                         <span className="font-mono text-sage font-bold text-xs px-2 py-0.5 rounded bg-sage/10">01</span>
-                        <p><strong className="text-foreground">Continuous Ingestion:</strong> Tracking leading laboratories, research institutions, and newsletters.</p>
+                        <p><strong className="text-foreground">Continuous Ingestion:</strong> Tracking {totalSources} leading AI labs, research institutions, and engineering blogs.</p>
                       </div>
                       <div className="flex gap-4 items-start">
                         <span className="font-mono text-sage font-bold text-xs px-2 py-0.5 rounded bg-sage/10">02</span>
-                        <p><strong className="text-foreground">Analytical Synthesis:</strong> Gemini models evaluate novelty, technical relevance, and industry impact.</p>
+                        <p><strong className="text-foreground">Personalized Ranking:</strong> Tailored around your chosen AI &amp; Tech topics and what you read or bookmark.</p>
                       </div>
                       <div className="flex gap-4 items-start">
                         <span className="font-mono text-sage font-bold text-xs px-2 py-0.5 rounded bg-sage/10">03</span>
-                        <p><strong className="text-foreground">Tactile Reading:</strong> Swipe right to archive, swipe left to bookmark for the weekend.</p>
+                        <p><strong className="text-foreground">Morning Dispatch:</strong> Swipe right to archive, swipe left to bookmark, or opt in to a daily 6 AM email.</p>
                       </div>
                     </div>
-                    
+
                     <div className="mt-8 pt-6 border-t border-border-subtle flex items-center justify-between">
                       <button
                         onClick={() => setIsReading(true)}
@@ -331,7 +449,7 @@ export default function ClientHome({ articles }: { articles: any[] }) {
 
               <div className="bg-card border border-border-subtle rounded-[2rem] p-8 md:p-12 w-full shadow-sm">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-                  
+
                   <div className="p-6 rounded-2xl bg-background/80 border border-border-subtle shadow-sm">
                     <div className="flex justify-center mb-4 text-sage"><FileText size={28} /></div>
                     <div className="text-3xl font-extrabold text-foreground mb-1">{localArticles.length}</div>

@@ -1,0 +1,76 @@
+import { cert, getApp, getApps, initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getAuth, type Auth } from 'firebase-admin/auth';
+import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+
+function parseServiceAccount() {
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim();
+  if (rawJson) {
+    const parsed = JSON.parse(rawJson) as {
+      project_id?: string;
+      projectId?: string;
+      client_email?: string;
+      clientEmail?: string;
+      private_key?: string;
+      privateKey?: string;
+    };
+    const projectId = parsed.project_id || parsed.projectId;
+    const clientEmail = parsed.client_email || parsed.clientEmail;
+    const privateKey = (parsed.private_key || parsed.privateKey)?.replace(/\\n/g, '\n');
+
+    if (!projectId || !clientEmail || !privateKey) {
+      throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY is missing required fields.');
+    }
+    return { projectId, clientEmail, privateKey };
+  }
+
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
+
+  if (projectId && clientEmail && privateKey) {
+    return { projectId, clientEmail, privateKey };
+  }
+
+  return null;
+}
+
+function getFirebaseAdminApp() {
+  if (getApps().length > 0) {
+    return getApp();
+  }
+
+  const serviceAccount = parseServiceAccount();
+  if (serviceAccount) {
+    return initializeApp({
+      credential: cert(serviceAccount),
+      projectId: serviceAccount.projectId,
+    });
+  }
+
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim() || 'ai-morning-brief-8429';
+  return initializeApp({
+    credential: applicationDefault(),
+    projectId,
+  });
+}
+
+const globalForFirebase = globalThis as unknown as {
+  __briefFirestore?: Firestore;
+  __briefAuth?: Auth;
+};
+
+export function getDb(): Firestore {
+  if (!globalForFirebase.__briefFirestore) {
+    const app = getFirebaseAdminApp();
+    globalForFirebase.__briefFirestore = getFirestore(app);
+  }
+  return globalForFirebase.__briefFirestore;
+}
+
+export function getAdminAuth(): Auth {
+  if (!globalForFirebase.__briefAuth) {
+    const app = getFirebaseAdminApp();
+    globalForFirebase.__briefAuth = getAuth(app);
+  }
+  return globalForFirebase.__briefAuth;
+}

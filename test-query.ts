@@ -1,29 +1,24 @@
-import { createClient } from '@supabase/supabase-js';
+import { getDb } from './src/lib/firebase';
 
 async function runTestQuery() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tqawaanvpdmvraizimaw.supabase.co';
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+  console.log('Testing connection to Firestore...');
+  const db = getDb();
 
-  console.log('Testing connection to Supabase at:', supabaseUrl);
-  const supabase = createClient(supabaseUrl, supabaseKey);
+  const [countSnap, sampleSnap] = await Promise.all([
+    db.collection('articles').count().get(),
+    db.collection('articles').orderBy('publication_date', 'desc').limit(5).get(),
+  ]);
 
-  try {
-    const { data: articles, error, count } = await supabase
-      .from('articles')
-      .select('id, title, category, publication_date', { count: 'exact' })
-      .limit(5);
-
-    if (error) {
-      console.error('Supabase query error:', error.message);
-      return;
-    }
-
-    console.log(`Successfully fetched articles! Total count: ${count}`);
-    console.log('Preview articles:', articles);
-  } catch (err: any) {
-    console.error('Connection exception:', err?.message || err);
-  }
+  console.log(`Successfully fetched articles! Total count: ${countSnap.data().count}`);
+  console.log(
+    'Preview articles:',
+    sampleSnap.docs.map((d) => ({
+      id: d.id,
+      title: d.get('title'),
+      category: d.get('category'),
+      publication_date: d.get('publication_date'),
+    }))
+  );
 }
 
 runTestQuery().catch(console.error);
-

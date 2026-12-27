@@ -1,21 +1,29 @@
-import { supabaseAdmin } from '@/lib/supabase';
 import Link from 'next/link';
+import { getDb } from '@/lib/firebase';
+import type { NewsletterDoc } from '@/lib/brief-store';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ArchivePage() {
-  const { data: newsletters, error } = await supabaseAdmin
-    .from('newsletters')
-    .select('id, date, is_sent')
-    .order('date', { ascending: false })
-    .retry(false)
-    .abortSignal(AbortSignal.timeout(2500));
+  let newsletters: Array<Pick<NewsletterDoc, 'id' | 'date' | 'is_sent'>> = [];
 
-  if (error) {
+  try {
+    const db = getDb();
+    const snapshot = await db.collection('newsletters').orderBy('date', 'desc').get();
+    newsletters = snapshot.docs.map((doc) => {
+      const data = doc.data() as Partial<NewsletterDoc>;
+      return {
+        id: doc.id,
+        date: data.date ?? doc.id,
+        is_sent: Boolean(data.is_sent),
+      };
+    });
+  } catch (err) {
+    console.error('Error loading archive from Firestore:', err);
     return <div>Error loading archive.</div>;
   }
 
-  if (!newsletters || newsletters.length === 0) {
+  if (newsletters.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <h2 className="text-2xl font-bold mb-2">Archive is empty</h2>
@@ -29,7 +37,7 @@ export default async function ArchivePage() {
       <h1 className="text-3xl font-extrabold mb-8">Newsletter Archive</h1>
       
       <div className="flex flex-col gap-4">
-        {newsletters.map((nl: any) => (
+        {newsletters.map((nl) => (
           <Link 
             key={nl.id} 
             href={`/archive/${nl.id}`}

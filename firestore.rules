@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// ===============================================================
+// Architecture & Security Model (Server-Only Admin SDK)
+// ===============================================================
+//
+// Database Edition: Cloud Firestore Standard edition ((default) database)
+// Access Pattern:
+//   Firebase Auth (Google Sign-In and Email/Password) is enabled client-side
+//   (`src/lib/firebase-client.ts`, `src/components/AuthForm.tsx`) solely to
+//   authenticate users and exchange Firebase ID tokens for HTTP-only `__session`
+//   cookies verified via `getAdminAuth().verifySessionCookie(..., true)` in
+//   `src/lib/auth-server.ts` and `src/app/api/auth/session/route.ts`.
+//
+//   No browser client SDK (`firebase/firestore`) accesses Firestore directly.
+//   All Firestore reads and writes occur exclusively server-side in Next.js
+//   Server Components, Server Actions (`src/app/actions.ts`), API routes
+//   (`src/app/api/user/preferences/route.ts`), and Cron routes
+//   (`src/app/api/cron/*`) using the Firebase Admin SDK (`firebase-admin/firestore`),
+//   which authenticates via service account credentials and bypasses Firestore
+//   Security Rules.
+//
+//   Therefore, all client SDK and unauthenticated/authenticated REST requests
+//   to Firestore (including `/users/{userId}` and its subcollections) are
+//   explicitly denied (`allow read, write: if false;`).
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Note: Field layouts for `sources`, `articles`, and `newsletters` below are
+// inferred from `firestore.indexes.json`, `supabase_schema_fixed.sql`,
+// `alter_schema.sql`, `migrate_state.sql`, and Next.js server route/action
+// handlers during migration to Firestore. User collections (`users`,
+// `article_status`, `daily_briefs`) reflect `src/lib/brief-store.ts`,
+// `src/lib/auth-server.ts`, `src/app/api/user/preferences/route.ts`,
+// `src/app/actions.ts`, and `src/app/api/cron/newsletter/route.ts`.
+//
+// Collection: sources
+// Document ID: sourceId (auto-generated or deterministic ID)
+// Fields:
+//   - name: string (required) - Display name of the RSS/news source
+//   - url: string | null (optional) - Website homepage URL
+//   - rss_url: string (required) - RSS/Atom feed URL
+//   - category: string (required) - Content category
+//   - priority: int (optional, default 0) - Source ranking priority
+//   - is_active: bool (required, default true) - Whether cron ingest polls source
+//   - created_at: timestamp (required, immutable) - Creation timestamp
+//
+// Collection: articles
+// Document ID: articleId (auto-generated or deterministic ID)
+// Fields:
+//   - source_id: string (required) - Reference ID in `sources`
+//   - source_name: string (optional/denormalized) - Source display name
+//   - title: string (required) - Original article headline
+//   - url: string (required) - Original article URL
+//   - canonical_url: string (optional) - Deduplication canonical URL
+//   - author: string | null (optional) - Article author
+//   - description: string | null (optional) - Raw excerpt/HTML content
+//   - image_url: string | null (optional) - Visual card cover image URL
+//   - category: string (optional) - Assigned category
+//   - publication_date: timestamp (required) - Published timestamp (indexed)
+//   - ingestion_date: timestamp (required) - Ingestion timestamp
+//   - has_analysis: bool (required) - Whether Gemini analysis exists (indexed)
+//   - is_worth_including: bool (required) - Inclusion flag (indexed)
+//   - analysis: map (optional) - Embedded AI evaluation fields
+//       (short_headline, one_sentence_summary, detailed_summary, why_it_matters,
+//       key_technical_details, editorial_comment, importance_score,
+//       novelty_score, technical_relevance_score, research_value_score,
+//       industry_impact_score, related_topics)
+//   - is_read: bool (required) - Reading completion state (indexed)
+//   - is_saved: bool (required) - Read-later bookmark state (indexed)
+//   - status_updated_at: timestamp (optional) - Last status update timestamp (indexed)
+//
+// Collection: newsletters
+// Document ID: newsletterId (auto-generated or YYYY-MM-DD date key)
+// Fields:
+//   - date: string (required, YYYY-MM-DD) - Newsletter edition date
+//   - content_json: map (required) - Category-grouped article snapshot
+//   - html_content: string (required) - Rendered email/archive HTML
+//   - is_sent: bool (required, default false) - Resend delivery state
+//   - created_at: timestamp (required, immutable) - Generation timestamp
+//
+// Collection: users
+// Document ID: userId (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable) - Firebase Auth UID matching `{userId}`
+//   - email: string (required, PII) - Verified Auth email used for personalized digests
+//   - display_name: string | null (optional) - User display name from Firebase Auth
+//   - photo_url: string | null (optional) - User avatar URL from Firebase Auth
+//   - onboarding_completed: bool (required, default false) - Onboarding completion flag
+//   - daily_email_enabled: bool (required, default false) - Daily 6 AM email opt-in
+//   - interests: list<string> (required, default []) - Selected AI & Tech interest IDs
+//   - custom_keywords: list<string> (required, default [], max 15 items, 2-40 chars) - Custom topic keywords
+//   - inferred_interests: map<string, number> (required, default {}) - Auto-learned reading/save affinity weights
+//   - created_at: string (required, immutable, ISO 8601) - Profile creation timestamp
+//   - updated_at: string (required, ISO 8601) - Last profile, preference, or affinity update timestamp
+//
+// Subcollection: users/{userId}/article_status
+// Document ID: articleId (matches document ID in `articles`)
+// Fields:
+//   - article_id: string (required on write) - Reference ID in `articles` matching `{articleId}`
+//   - status: string (required, enum: 'unread' | 'read' | 'read_later' | 'archived') - Reading state
+//   - is_read: bool (required) - Whether article is marked read (indexed with `updated_at`)
+//   - is_saved: bool (required) - Whether article is bookmarked (indexed with `updated_at` ASC/DESC)
+//   - updated_at: string (required, ISO 8601) - Last status update timestamp
+//
+// Subcollection: users/{userId}/daily_briefs
+// Document ID: dateId (YYYY-MM-DD date key)
+// Fields:
+//   - date: string (required, YYYY-MM-DD) - Brief edition date matching `{dateId}`
+//   - intro_text: string | null (optional) - Gemini-generated personalized morning intro
+//   - article_ids: list<string> (required, up to 10 items) - Ranked article IDs sent in digest
+//   - email_sent: bool (required) - Email delivery success flag for daily idempotency
+//   - email_error: string | null (optional) - Delivery error message if Resend failed
+//   - updated_at: string (required, ISO 8601) - Generation/delivery timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Deny all client SDK reads and writes to RSS source configurations
+    // (managed exclusively via Admin SDK).
+    match /sources/{sourceId} {
+      allow read, write: if false;
+    }
+
+    // Deny all client SDK reads and writes to ingested articles, AI analysis,
+    // and reading state (served via Next.js Server Components & Server Actions).
+    match /articles/{articleId} {
+      allow read, write: if false;
+    }
+
+    // Deny all client SDK reads and writes to newsletter editions and HTML
+    // payloads (generated by cron routes & rendered via Server Components).
+    match /newsletters/{newsletterId} {
+      allow read, write: if false;
+    }
+
+    // Deny all client SDK and REST reads/writes to user profiles (PII, email opt-in,
+    // preferences, and inferred affinity) — accessed solely via Admin SDK after
+    // server-side Firebase Auth session cookie verification.
+    match /users/{userId} {
+      allow read, write: if false;
+
+      // Deny all client SDK and REST access to per-user article read/save state
+      // (managed exclusively via Server Actions & Server Components).
+      match /article_status/{articleId} {
+        allow read, write: if false;
+      }
+
+      // Deny all client SDK and REST access to per-user daily email brief logs
+      // (generated and checked exclusively by the newsletter cron Admin SDK job).
+      match /daily_briefs/{dateId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default deny: recursively block all client SDK access to any other
+    // collections, nested subcollections, or future paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

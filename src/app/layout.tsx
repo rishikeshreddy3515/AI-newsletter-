@@ -3,6 +3,7 @@ import { Space_Grotesk, Doto } from "next/font/google";
 import "./globals.css";
 import GlassNavbar from "@/components/ui/glass-navbar";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { AuthProvider } from "@/components/AuthProvider";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -18,7 +19,7 @@ const doto = Doto({
 
 export const metadata: Metadata = {
   title: "AI Morning Brief",
-  description: "Your daily premium AI briefing.",
+  description: "Your daily personalized AI & Tech briefing.",
 };
 
 const themeInitScript = `
@@ -46,15 +47,17 @@ export default function RootLayout({
       </head>
       <body className={`${spaceGrotesk.variable} ${doto.variable} bg-background text-foreground antialiased selection:bg-sage/30`}>
         <ThemeProvider>
-          <GlassNavbar
-            logo="AI Morning Brief"
-            navItems={["Home", "Saved", "Dev"]}
-            showLogo={true}
-          />
+          <AuthProvider>
+            <GlassNavbar
+              logo="AI Morning Brief"
+              navItems={["Home", "Saved", "Archive"]}
+              showLogo={true}
+            />
 
-          <div className="pb-16 md:pb-0">
-            {children}
-          </div>
+            <div className="pb-16 md:pb-0">
+              {children}
+            </div>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

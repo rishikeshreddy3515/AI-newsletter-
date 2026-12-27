@@ -1,11 +1,17 @@
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
+import { getDb } from './src/lib/firebase';
 
 async function check() {
-  const { data, error } = await supabase.from('sources').select('count', { count: 'exact' });
-  console.log("Sources count:", data, "Error:", error?.message);
+  const db = getDb();
+  const [sources, articles, newsletters] = await Promise.all([
+    db.collection('sources').count().get(),
+    db.collection('articles').count().get(),
+    db.collection('newsletters').count().get(),
+  ]);
+  console.log('Firestore counts:', {
+    sources: sources.data().count,
+    articles: articles.data().count,
+    newsletters: newsletters.data().count,
+  });
 }
-check();
+
+check().catch(console.error);

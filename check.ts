@@ -1,14 +1,16 @@
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { getDb } from './src/lib/firebase';
 
 async function check() {
-  const { data, error } = await supabase.from('article_analysis').select('id, article_id, is_worth_including, importance_score');
-  console.log("Analysis data:", data);
-  console.log("Error:", error);
+  const db = getDb();
+  const snap = await db.collection('articles').where('has_analysis', '==', true).limit(10).get();
+  console.log(
+    'Analysis docs sample:',
+    snap.docs.map((d) => ({
+      id: d.id,
+      is_worth_including: d.get('is_worth_including'),
+      importance_score: d.get('analysis.importance_score'),
+    }))
+  );
 }
 
-check();
+check().catch(console.error);
