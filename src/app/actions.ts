@@ -1,8 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache';
-import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
-import { getDb } from '@/lib/firebase';
+import type { DocumentReference } from 'firebase-admin/firestore';
+import { getDb, getFieldValue } from '@/lib/firebase';
 import { getSessionUser } from '@/lib/auth-server';
 import { toArticleView, type ArticleDoc, type ArticleStatusData } from '@/lib/brief-store';
 import { detectArticleInterestIds } from '@/lib/interests';
@@ -96,7 +96,7 @@ export async function updateArticleStatus(
           };
           for (const interestId of interestIds) {
             affinityUpdates[`inferred_interests.${interestId}`] =
-              FieldValue.increment(newlyPositiveWeight);
+              getFieldValue().increment(newlyPositiveWeight);
           }
           await userRef.set(affinityUpdates, { merge: true });
         }

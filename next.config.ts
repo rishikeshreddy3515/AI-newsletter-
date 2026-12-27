@@ -18,6 +18,7 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: false,
+  serverExternalPackages: ['firebase-admin', '@google-cloud/firestore'],
   experimental: {
     staleTimes: {
       dynamic: 30,
