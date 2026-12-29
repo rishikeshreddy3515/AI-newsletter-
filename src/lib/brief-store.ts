@@ -134,7 +134,7 @@ export function toArticleView(id: string, data: Partial<ArticleDoc>): ArticleVie
     category: data.category ?? null,
     publication_date: data.publication_date ?? new Date(0).toISOString(),
     ingestion_date: data.ingestion_date ?? new Date(0).toISOString(),
-    canonical_url: null,
+    canonical_url: data.canonical_url ?? null,
     image_url: data.image_url ?? null,
     analysis: analysis ? [analysis] : [],
     status: [],

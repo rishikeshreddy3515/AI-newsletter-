@@ -5,6 +5,8 @@ import { isCronAuthorized } from '@/lib/cron-auth';
 import { getWorthyRecentArticles, type ArticleView, type UserProfile } from '@/lib/brief-store';
 import { INTEREST_BY_ID, rankArticlesForUser } from '@/lib/interests';
 import { generatePersonalizedIntro, renderNewsletterHtml } from '@/lib/personalized-email';
+import { recipientKey, selectUnseen, snapshotArticles } from '@/lib/newsletter-dedup';
+import { deliveryDays, loadDeliveryHistory } from '@/lib/newsletter-history';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -89,13 +91,17 @@ async function runNewsletter(request: Request) {
             .doc(user.uid)
             .collection('daily_briefs')
             .doc(todayDate);
-          const briefSnap = await briefRef.get();
+          const receiptRef = deliveryDays(db, user.email).doc(todayDate);
+          const [briefSnap, receipt] = await Promise.all([briefRef.get(), receiptRef.get()]);
 
-          if (briefSnap.exists && briefSnap.get('email_sent') === true) {
+          if (briefSnap.get('email_sent') === true || receipt.get('email_sent') === true) {
             return { uid: user.uid, email: user.email, status: 'already_sent' };
           }
 
-          const ranked = rankArticlesForUser(recentWorthy, user).slice(0, 10);
+          // Read recipient history before ranking/AI/email. A read error fails closed.
+          const history = await loadDeliveryHistory(db, user.email, todayDate, user.uid);
+          const ranked = selectUnseen(rankArticlesForUser(recentWorthy, user), history, 10);
+          if (!ranked.length) return { uid: user.uid, email: user.email, status: 'no_new_articles' };
           const userTopics = [
             ...user.interests
               .map((id) => INTEREST_BY_ID.get(id)?.shortLabel)
@@ -103,7 +109,7 @@ async function runNewsletter(request: Request) {
             ...(user.custom_keywords ?? []),
           ];
 
-          const cacheKey = getInterestCacheKey(user);
+          const cacheKey = getInterestCacheKey(user) + '|' + ranked.map(a => a.id).join(',');
           let introText: string | null;
           if (introCache.has(cacheKey)) {
             introText = introCache.get(cacheKey) ?? null;
@@ -125,27 +131,40 @@ async function runNewsletter(request: Request) {
             isPersonalized: true,
           });
 
-          const { error: emailError } = await resend.emails.send({
+          const { data: emailData, error: emailError } = await resend.emails.send({
             from: fromEmail,
             to: user.email,
             subject: `AI Morning Brief (${new Date().toLocaleDateString()})`,
             html,
-          });
+          }, { idempotencyKey: `morning-brief/${recipientKey(user.email)}/${todayDate}` });
 
-          await briefRef.set({
+          const accepted = !emailError && Boolean(emailData?.id);
+          const sendError = emailError?.message ?? (accepted ? null : 'Missing Resend message ID');
+          const batch = db.batch();
+          batch.set(briefRef, {
             date: todayDate,
             intro_text: introText,
             article_ids: ranked.map((a) => a.id),
-            email_sent: !emailError,
-            email_error: emailError ? emailError.message : null,
+            email_sent: accepted,
+            email_error: sendError,
             updated_at: new Date().toISOString(),
           });
+
+          // A rejected send does not enter history. Record exact successful payload
+          // with the per-user log in one atomic Firestore batch.
+          if (accepted) batch.set(receiptRef, {
+            date: todayDate,
+            email_sent: true,
+            ...snapshotArticles(ranked),
+            updated_at: new Date().toISOString(),
+          });
+          await batch.commit();
 
           return {
             uid: user.uid,
             email: user.email,
-            status: emailError ? 'failed' : 'sent',
-            ...(emailError ? { error: emailError.message } : {}),
+            status: accepted ? 'sent' : 'failed',
+            ...(sendError ? { error: sendError } : {}),
           };
         })
       );
@@ -154,33 +173,59 @@ async function runNewsletter(request: Request) {
 
     // 3. Fallback: if no users have opted in yet, preserve single-recipient env behavior
     if (optedInUsers.length === 0 && process.env.NEWSLETTER_TO_EMAIL) {
-      if (existingGlobal.exists && existingGlobal.get('is_sent') === true) {
+      const email = process.env.NEWSLETTER_TO_EMAIL;
+      const receiptRef = deliveryDays(db, email).doc(todayDate);
+      const receipt = await receiptRef.get();
+      if (receipt.get('email_sent') === true) {
         return NextResponse.json({ message: 'Newsletter already generated and sent for today' });
       }
-      const globalHtml =
-        (existingGlobal.exists ? (existingGlobal.get('html_content') as string) : null) ||
-        renderNewsletterHtml({
-          articles: globalArticles,
-          grouped: groupByCategory(globalArticles),
-          siteUrl,
-        });
-
-      const { error: emailError } = await resend.emails.send({
-        from: fromEmail,
-        to: process.env.NEWSLETTER_TO_EMAIL,
-        subject: `AI Morning Brief - ${new Date().toLocaleDateString()}`,
-        html: globalHtml,
+      // A pre-upgrade send today may not have a recipient receipt. Avoid an
+      // ambiguous same-day resend; do not use global flags as historical receipts.
+      if (existingGlobal.get('is_sent') === true) {
+        return NextResponse.json({ message: 'Possible legacy send today; skipped to avoid duplicate.' });
+      }
+      // The global archive is not an email receipt. Render the actual selected items.
+      const history = await loadDeliveryHistory(db, email, todayDate);
+      const selected = selectUnseen(recentWorthy, history, 12);
+      if (!selected.length) {
+        return NextResponse.json({ success: true, message: 'No new worthy articles for fallback recipient.' });
+      }
+      const globalHtml = renderNewsletterHtml({
+        articles: selected,
+        grouped: groupByCategory(selected),
+        siteUrl,
       });
 
-      if (emailError) {
-        return NextResponse.json({
-          success: true,
-          warning: 'Newsletter archived but fallback email failed',
-          error: emailError,
+      const { data: emailData, error: emailError } = await resend.emails.send({
+        from: fromEmail,
+        to: email,
+        subject: `AI Morning Brief - ${new Date().toLocaleDateString()}`,
+        html: globalHtml,
+      }, { idempotencyKey: `morning-brief/${recipientKey(email)}/${todayDate}` });
+
+      if (emailError || !emailData?.id) {
+        // A confirmed unsuccessful fallback attempt is only a migration marker;
+        // never overwrite a concurrent successful receipt or mark this as sent.
+        if (emailError) await db.runTransaction(async tx => {
+          const current = await tx.get(receiptRef);
+          if (!current.exists) tx.set(receiptRef, { date: todayDate, email_sent: false });
         });
+        return NextResponse.json({
+          success: false,
+          warning: 'Newsletter archived but fallback email failed',
+          error: emailError?.message ?? 'Missing Resend message ID',
+        }, { status: 502 });
       }
 
-      await newsletterRef.update({ is_sent: true });
+      const batch = db.batch();
+      batch.set(receiptRef, {
+        date: todayDate,
+        email_sent: true,
+        ...snapshotArticles(selected),
+        updated_at: new Date().toISOString(),
+      });
+      batch.update(newsletterRef, { is_sent: true });
+      await batch.commit();
       return NextResponse.json({ success: true, message: 'Fallback newsletter generated and sent' });
     }
 

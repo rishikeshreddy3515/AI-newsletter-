@@ -9,7 +9,8 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:newsletter": "node --experimental-strip-types --test tests/newsletter*.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.16.0",
